@@ -1,0 +1,146 @@
+# Employee Management System — Revised Plan
+
+Revision of `plan.md`. Items marked **(assumed)** are my additions where nothing was specified; items under [Open questions](#7-open-questions) still need a decision. Step-by-step build instructions live in [`implementation_plan/`](implementation_plan/README.md).
+
+## 1. Product summary
+
+A web app for small employers to manage workers: who works for them, attendance, hourly wages with overtime, and cash payments.
+
+| User | How they get access | What they do |
+|---|---|---|
+| **Employer** | Contacts us; we add their email to the allowlist with a CLI script. Signs in with Google (OAuth2). | Manages employees, groups, attendance, payments; sees a dashboard. |
+| **Employee** | Exists only once an employer has added them. Can sign in to the employee portal only while linked to at least one employer. | Read-only view of their own attendance and payments, per employer. **(assumed)** |
+
+Rules:
+
+- An employee can work under several employers. Employee identity is global; the relationship to each employer is separate.
+- When an employer adds an employee whose phone or email already exists, they are shown "this person already exists" and can link them without re-entering details.
+- **Wages are hourly.** Pay is always hours × hourly rate. Each employee has an hourly rate, **default working hours** and **default overtime (OT) hours** per day. When attendance is recorded, both are prefilled from the defaults and can be edited for that day. OT hours are paid at the same hourly rate as working hours; there is no separate overtime rate.
+- Rate, default working hours and default OT hours can be set per employee, or on a group and inherited by its members.
+- **Payments cannot be edited.** A mistake is corrected by voiding the payment and recording a new one.
+- Payment can be made to one employee or to a whole group. Method is cash only for now; the method is a field so UPI etc. can be added later.
+- **Advances are allowed.** An employer can pay more than what is due; the employee's profile then shows the excess as **Overpaid / Surplus**, and it is absorbed by future earnings.
+- After a payment, the employee is notified at no cost to us (see Phase 7).
+- The UI is available in **English and Bengali**.
+
+### Employer portal sections
+
+1. **Dashboard** — summary cards (total wages paid, total pending, total overpaid, active employees, today's attendance), charts (earned vs paid per month), and the most recent payments.
+2. **Employees**
+3. **Groups**
+4. **Attendance**
+5. **Payments**
+
+## 2. Tech stack
+
+| Layer | Choice |
+|---|---|
+| Frontend | React + TypeScript + Vite, React Router, TanStack Query, Tailwind + shadcn/ui, Recharts, react-i18next |
+| Backend | FastAPI (Python 3.12), SQLAlchemy 2.0, Alembic, Pydantic v2, Typer (CLI) |
+| Database | PostgreSQL |
+| Auth | Google OAuth2 (Authlib) → our own session in an httpOnly cookie |
+| API contract | FastAPI's OpenAPI schema → generated TypeScript client |
+| Tooling | `uv` + ruff + pytest (API); `pnpm` + eslint + vitest (web); Docker Compose for local Postgres |
+
+## 3. Monorepo layout
+
+```
+employee-management/
+├── apps/
+│   ├── api/                  # FastAPI
+│   │   ├── app/
+│   │   │   ├── main.py
+│   │   │   ├── cli.py        # employer allowlist management
+│   │   │   ├── core/         # config, db session, security
+│   │   │   ├── models/
+│   │   │   ├── schemas/
+│   │   │   ├── routers/      # auth, employees, groups, attendance, payments, dashboard
+│   │   │   └── services/     # wage calc, balances, notifications
+│   │   ├── alembic/
+│   │   ├── tests/
+│   │   └── pyproject.toml
+│   └── web/                  # React
+│       ├── src/
+│       │   ├── api/          # generated client
+│       │   ├── features/     # auth, dashboard, employees, groups, attendance, payments
+│       │   ├── components/
+│       │   ├── locales/      # en.json, bn.json
+│       │   └── routes/       # /employer/*, /employee/*
+│       └── package.json
+├── implementation_plan/      # one file per build step
+├── docker-compose.yml
+├── Makefile
+├── .env.example
+└── README.md
+```
+
+One web app serves both portals under `/employer` and `/employee`, split by role after login.
+
+## 4. Data model
+
+```
+employer_allowlist   email (pk), note, added_at            # managed by CLI script
+employers            id, email (unique), name, language, created_at
+employees            id, name, phone (unique), email (unique, nullable),
+                     aadhaar_last4 (nullable), language, created_at
+groups               id, employer_id, name, hourly_rate, default_work_hours,
+                     default_ot_hours
+employments          id, employer_id, employee_id, group_id (nullable),
+                     hourly_rate, default_work_hours, default_ot_hours
+                                                             (all nullable = inherit)
+                     status, joined_at
+                     UNIQUE (employer_id, employee_id)
+attendance           id, employment_id, date, status,
+                     regular_hours, overtime_hours, earned_amount
+                     UNIQUE (employment_id, date)
+payment_batches      id, employer_id, group_id, created_at   # one group payout
+payments             id, employment_id, amount, method ('cash'), paid_at,
+                     batch_id (nullable), note, voided_at (nullable)
+notifications        id, payment_id, channel, status, error, sent_at
+```
+
+Notes:
+
+- `employments` is the core table: wage, attendance and payments all hang off the employer–employee link, never off the global employee. This keeps one employer's data invisible to another.
+- **Effective terms** = the employment's own value if set, otherwise the group's.
+- **Hours are entered, not derived.** `regular_hours` and `overtime_hours` are two separate inputs on each attendance record, prefilled from `default_work_hours` and `default_ot_hours` and editable per day.
+- **Earnings are frozen per day.** When attendance is saved, `earned_amount` is computed from the rate in force and stored on the row. Changing a wage later does not rewrite history; editing that day's attendance recomputes that day only.
+  - `earned_amount = (regular_hours + overtime_hours) × rate`
+- **Balance** per employment = Σ `earned_amount` − Σ non-voided payments. Positive = pending; negative = overpaid/surplus. There are no pay periods to close; it is a running ledger, which is what makes advances work naturally.
+- `attendance.status` is `present | absent | leave` **(assumed)**; hours are only recorded for `present`.
+- Money is stored as `NUMERIC(12,2)`, never float.
+- Aadhaar: only the last 4 digits are stored.
+
+## 5. Employer allowlist
+
+The allowlist is a database table managed by a CLI script, so adding an employer needs no redeploy:
+
+```bash
+uv run python -m app.cli employer add someone@gmail.com --note "Shop on MG Road"
+uv run python -m app.cli employer list
+uv run python -m app.cli employer remove someone@gmail.com
+```
+
+The script is run against the production database by us. An admin web page can replace it later without changing the table.
+
+## 6. Build phases
+
+Details for each are in [`implementation_plan/`](implementation_plan/README.md).
+
+| # | Phase | Result |
+|---|---|---|
+| 0 | Scaffold | Monorepo runs locally; i18n wired with English + Bengali |
+| 1 | Employer auth | Allowlisted Google accounts reach the portal shell |
+| 2 | Employees | Add, link existing, list, edit, deactivate |
+| 3 | Groups and wage terms | Groups; hourly rate and default hours with inheritance |
+| 4 | Attendance | Daily marking with working and OT hours; earnings computed |
+| 5 | Payments | Pay individual or group; balances; overpaid state |
+| 6 | Dashboard | Cards, charts, recent payments |
+| 7 | Notifications | Employee notified after payment |
+| 8 | Employee portal | Employees see their own records |
+| 9 | Hardening and deploy | Tests, CI, free-tier deployment |
+
+## 7. Open questions
+
+1. **How do employees log in?** Phone is their only required field, but SMS OTP costs money and in India needs DLT registration. Suggested: Google login matched on email, plus phone + a PIN handed over by the employer for employees without email.
+2. **Automatic WhatsApp after payment.** Email can be fully automatic and free. Automatic WhatsApp is either paid (official API, small per-message fee) or unofficial (linking a personal WhatsApp; free but against WhatsApp's terms and the number can be banned). Phase 7 is designed so either can be plugged in; the default is automatic email + a one-tap "Send on WhatsApp" button.
