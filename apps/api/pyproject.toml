@@ -1,0 +1,41 @@
+[project]
+name = "api"
+version = "0.1.0"
+description = "Employee Management API"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "authlib>=1.9.10",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "itsdangerous>=2.2.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
+    "typer>=0.29.3",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: import sorting, B: bugbear, UP: pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+# B008 flags function calls in defaults, but `Depends(...)` there is FastAPI's idiom.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic generates these files from a template; don't fight its style.
+"migrations/versions/*.py" = ["F401", "UP", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
