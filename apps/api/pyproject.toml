@@ -9,6 +9,7 @@ dependencies = [
     "authlib>=1.9.10",
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
+    "httpx2>=2.18.0",
     "itsdangerous>=2.2.0",
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",

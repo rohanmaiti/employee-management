@@ -15,6 +15,35 @@
       "checking": "checking…",
       "ok": "ok",
       "down": "down"
+    },
+    "signIn": "Employer sign in"
+  },
+  "common": {
+    "loading": "Loading…",
+    "loadError": "Something went wrong. Please reload the page."
+  },
+  "auth": {
+    "logout": "Log out"
+  },
+  "login": {
+    "heading": "Employer sign in",
+    "intro": "Sign in with the Google account we gave access to.",
+    "google": "Sign in with Google",
+    "contactUs": "Don't have access yet? Contact us to get your account added.",
+    "error": {
+      "not_allowed": "This Google account doesn't have access. Contact us to get access.",
+      "oauth_failed": "Sign-in didn't complete. Please try again."
     }
+  },
+  "employer": {
+    "nav": {
+      "label": "Main menu",
+      "dashboard": "Dashboard",
+      "employees": "Employees",
+      "groups": "Groups",
+      "attendance": "Attendance",
+      "payments": "Payments"
+    },
+    "comingSoon": "This section is coming soon."
   }
 }

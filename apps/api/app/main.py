@@ -5,9 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import get_settings
 from app.core.db import get_db
+from app.routers import auth
 
 settings = get_settings()
 
@@ -20,6 +22,15 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+# Signed, httpOnly session cookie (see app/core/security.py for what it holds).
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_secret,
+    session_cookie="session",
+    same_site="lax",
+    https_only=settings.is_production,
 )
 
 # Every route lives under /api/v1.
@@ -36,5 +47,7 @@ def health(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
         return {"status": "degraded", "db": "down"}
     return {"status": "ok", "db": "ok"}
 
+
+api.include_router(auth.router)
 
 app.include_router(api)

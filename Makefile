@@ -14,7 +14,7 @@ dev: db-up
 # Install API and web dependencies
 install:
 	$(API) uv sync
-	$(WEB) pnpm i   nstall
+	$(WEB) pnpm install
 
 # --- Database (Docker) ---
 db-up:

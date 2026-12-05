@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 
 import { api } from '@/api/client'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 function useHealth() {
@@ -28,10 +30,13 @@ export function HomePage() {
         <CardTitle>{t('home.heading')}</CardTitle>
         <CardDescription>{t('home.intro')}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col items-start gap-4">
         <p role="status" className={status === 'down' ? 'text-destructive' : undefined}>
           {t('home.apiStatus', { status: t(`home.status.${status}`) })}
         </p>
+        <Button asChild>
+          <Link to="/login">{t('home.signIn')}</Link>
+        </Button>
       </CardContent>
     </Card>
   )

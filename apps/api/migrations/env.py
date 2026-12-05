@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.core.config import get_settings
 from app.core.db import Base
 
@@ -21,7 +22,7 @@ if not config.get_main_option("sqlalchemy.url"):
     config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 # The metadata autogenerate compares against. Models must be imported before this line
-# so their tables are registered on Base.metadata (Step 1 adds `import app.models`).
+# so their tables are registered on Base.metadata (see `import app.models` above).
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

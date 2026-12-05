@@ -23,6 +23,17 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     web_origin: str = "http://localhost:5173"
+    # "production" turns on the Secure flag for the session cookie.
+    environment: str = "development"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def google_redirect_uri(self) -> str:
+        """Google sends the user back here. It is on the web origin, which proxies /api."""
+        return f"{self.web_origin}/api/v1/auth/google/callback"
 
 
 @lru_cache
