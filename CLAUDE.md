@@ -37,7 +37,7 @@ Defined in the root `Makefile` (created in Step 0):
 - **Balance** = Σ earned − Σ non-voided payments, computed in SQL, never stored. Positive is pending; negative is overpaid/surplus (advances are allowed).
 - **Payments are immutable.** No edit or delete; corrections are a void plus a new payment. Method is an enum with only `cash` for now.
 - **Notifications never block a payment.** They run after commit, behind a channel interface.
-- **Aadhaar:** store only the last 4 digits. Never log phone numbers or Aadhaar digits.
+- **Aadhaar:** store the full 12-digit number, encrypted at rest; show it masked (`XXXX XXXX 1234`) except on the employee profile's Show. Never log phone numbers or Aadhaar digits.
 
 ## Conventions
 

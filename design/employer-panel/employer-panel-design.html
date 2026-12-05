@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Employer Panel — UI/UX Design</title>
+<style>
+:root{
+  --bg:#f6f7fb; --surface:#fff; --surface-2:#f9fafc; --border:#e6e8ef; --border-strong:#d5d9e2;
+  --text:#111827; --text-2:#374151; --muted:#6b7280; --faint:#9ca3af;
+  --primary:#5fae7c; --primary-hover:#3f9b61; --primary-600:#8cc7a1; --primary-50:#eef7f1; --primary-100:#d9eee1; --primary-ink:#2f7a4b;
+  --ring:rgba(63,155,97,.22);
+  --green:#16a34a; --green-50:#f0fdf4; --red:#dc2626; --red-50:#fef2f2; --amber:#d97706; --amber-50:#fffbeb;
+  --blue:#0284c7; --blue-50:#f0f9ff; --slate-50:#f3f4f6; --violet:#7c3aed; --violet-50:#f5f3ff;
+  --radius:14px; --shadow:0 1px 2px rgba(17,24,39,.04),0 1px 3px rgba(17,24,39,.06);
+  --shadow-lg:0 24px 60px -12px rgba(17,24,39,.28); --sidebar:250px; --topbar:62px;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body.modal-open{overflow:hidden}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.ic{flex:none;display:block}
+h1,h2,h3,h4{margin:0;letter-spacing:-.015em}
+h1{font-size:24px;font-weight:700}
+h2{font-size:16px;font-weight:650}
+h3{font-size:17px;font-weight:650}
+.muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:12px} .strong{font-weight:650}
+.num-t{font-variant-numeric:tabular-nums}
+.show-m{display:none}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 20px}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#3f9b61,#8cc7a1);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 16px -6px rgba(63,155,97,.5);flex:none}
+.brand b{display:block;font-size:15px}
+.brand span{font-size:12px;color:var(--muted)}
+.nav-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);padding:8px 10px 6px;font-weight:650}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;color:var(--text-2);font-weight:550}
+.nav a .ic{color:var(--muted)}
+.nav a.active{background:var(--primary-50);color:var(--primary-ink)}
+.nav a.active .ic{color:var(--primary-ink)}
+.nav .badge{margin-left:auto;font-size:11px;font-weight:700;background:var(--amber-50);color:#b45309;border-radius:999px;padding:1px 8px}
+.side-card{margin-top:auto;background:linear-gradient(160deg,#eef7f1,#f9fafc);border:1px solid var(--border);border-radius:12px;padding:14px}
+.side-card p{margin:4px 0 10px;font-size:12px;color:var(--muted)}
+.side-user{display:flex;align-items:center;gap:10px;padding:14px 6px 2px;margin-top:14px;border-top:1px solid var(--border)}
+.side-user .who{min-width:0;flex:1}
+.side-user .who b{display:block;font-size:13px}
+.side-user .who span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;height:var(--topbar);display:flex;align-items:center;gap:16px;padding:0 28px;background:rgba(246,247,251,.88);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--border)}
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:550;min-width:0;flex:0 1 auto;max-width:280px}
+.crumbs .cur{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-right{display:flex;align-items:center;gap:10px;flex:none}
+.lang{display:inline-flex;border:1px solid var(--border);background:#fff;border-radius:9px;padding:2px}
+.lang button{border:0;background:transparent;height:28px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted)}
+.lang button.on{background:var(--text);color:#fff}
+.mobile-brand{display:none}
+/* global search */
+.gsearch{position:relative;flex:1;max-width:460px;margin-left:auto}
+.gsearch > .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.gsearch input{width:100%;height:38px;border:1px solid var(--border);background:#fff;border-radius:10px;padding:0 52px 0 38px}
+.gsearch input:focus{outline:none;border-color:var(--primary-600);box-shadow:0 0 0 3px var(--ring)}
+.gsearch kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 11px/1 inherit;color:var(--faint);border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:var(--surface-2)}
+.gs-drop{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;max-height:420px;overflow:auto;z-index:60}
+.gs-drop.open{display:block}
+.gs-h{font-size:11px;font-weight:650;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;padding:8px 10px 4px}
+.gs-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
+.gs-item .t{flex:1;min-width:0}
+.gs-item b{display:block;font-weight:600;font-size:13px}
+.gs-item span.s{display:block;font-size:12px;color:var(--muted)}
+.gs-empty{padding:18px;text-align:center;color:var(--muted)}
+.page{padding:26px 28px 56px;max-width:1320px;width:100%;margin:0 auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.page-head .sub{margin:6px 0 0;color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:650;color:var(--primary-ink);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.head-actions{display:flex;gap:10px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;margin-bottom:14px}
+
+/* ---------- primitives ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);font-weight:600;white-space:nowrap;transition:background .12s,border-color .12s,box-shadow .12s}
+.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.12)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.danger-ghost{color:var(--red);border-color:#fecaca;background:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{height:32px;padding:0 11px;font-size:13px;border-radius:8px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon-btn{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted)}
+.icon-btn.bordered{border-color:var(--border-strong);background:#fff}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.card-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.card-body{padding:18px}
+.stack-v > .card + .card{margin-top:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.green{background:var(--green-50);color:#15803d}
+.pill.red{background:var(--red-50);color:#b91c1c}
+.pill.amber{background:var(--amber-50);color:#b45309}
+.pill.blue{background:var(--blue-50);color:#0369a1}
+.pill.slate{background:var(--slate-50);color:#4b5563}
+.pill.violet{background:var(--violet-50);color:#6d28d9}
+.pill.brand{background:var(--primary-50);color:var(--primary-ink)}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;letter-spacing:.02em}
+.avatar.lg{width:56px;height:56px;font-size:19px}
+.avatar.sm{width:28px;height:28px;font-size:11px}
+.person{display:flex;align-items:center;gap:11px;min-width:0}
+.person .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gdot{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px}
+.amt{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.pending{color:#b45309}
+.amt.over{color:#0369a1}
+.amt.settled{color:var(--green)}
+.amt small{font-weight:550;font-size:11px;opacity:.85;margin-left:4px}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.empty .ic{margin:0 auto 10px;color:var(--faint)}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid;font-size:13px}
+.banner.info{background:var(--primary-50);border-color:#c5e3d0;color:#24573a}
+.banner.warn{background:var(--amber-50);border-color:#fde68a;color:#78350f}
+.banner.lock{background:#f9fafc;border-color:var(--border-strong);color:var(--text-2)}
+.banner.ok{background:var(--green-50);border-color:#bbf7d0;color:#14532d}
+.banner b{display:block;margin-bottom:2px}
+
+/* forms */
+.field label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text-2)}
+.field label .opt{font-weight:500;color:var(--faint)}
+.input{height:40px;border:1px solid var(--border-strong);border-radius:10px;padding:0 12px;background:#fff;width:100%;transition:border-color .12s,box-shadow .12s}
+textarea.input{height:auto;padding:10px 12px;resize:vertical;min-height:70px}
+.input:focus{outline:none;border-color:var(--primary-600);box-shadow:0 0 0 3px var(--ring)}
+.input:disabled{background:var(--surface-2);color:var(--text-2);cursor:not-allowed}
+.input.err{border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+.input-group{display:flex;align-items:stretch}
+.input-group .pre,.input-group .post{display:flex;align-items:center;padding:0 11px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--muted);font-weight:600;font-size:13px;flex:none}
+.input-group .pre{border-right:0;border-radius:10px 0 0 10px}
+.input-group .post{border-left:0;border-radius:0 10px 10px 0}
+.input-group .input{border-radius:0;flex:1;min-width:0}
+.input-group .input:first-child{border-radius:10px 0 0 10px}
+.input-group .pre + .input:last-child{border-radius:0 10px 10px 0}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid.three{grid-template-columns:repeat(3,1fr)}
+.form-grid .span2{grid-column:1/-1}
+.form-section{margin-top:22px}
+.form-section h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);cursor:pointer;user-select:none;font-weight:550}
+.check input,input.cb{width:18px;height:18px;accent-color:var(--primary);margin:0;cursor:pointer}
+.seg{display:inline-flex;background:var(--slate-50);border:1px solid var(--border);border-radius:11px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;height:32px;padding:0 13px;border-radius:8px;font-weight:650;font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(17,24,39,.1),0 0 0 1px rgba(17,24,39,.04)}
+.seg.full{display:flex}
+.seg.full button{flex:1;justify-content:center}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
+.search{position:relative;flex:1;min-width:220px}
+.search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.search .input{padding-left:38px}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:34px}
+.toolbar select.input{width:auto;min-width:150px}
+.mini-select{appearance:none;border:1px solid var(--border);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center;border-radius:8px;height:28px;padding:0 26px 0 9px;font-size:12px;font-weight:650;color:var(--text-2);cursor:pointer}
+.mini-select:focus{outline:none;box-shadow:0 0 0 3px var(--ring)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:32px;border:1px solid var(--border);border-radius:999px;padding:0 12px;background:#fff;font-weight:600;font-size:13px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--text);color:#fff;border-color:var(--text)}
+.chip .n{font-size:11px;opacity:.65}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:9px;border:2px solid #fff;box-shadow:0 0 0 1px var(--border-strong)}
+.swatch.on{box-shadow:0 0 0 2px var(--text)}
+
+/* kpis — all cards in a row share one height */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));grid-auto-rows:1fr;gap:14px;margin-bottom:18px}
+.kpis.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kpis.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{padding:16px;display:flex;flex-direction:column}
+.kpi .k-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.kpi .k-label{font-size:13px;color:var(--muted);font-weight:550}
+.kpi .k-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.kpi .k-val{font-size:26px;font-weight:750;letter-spacing:-.025em;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi .k-foot{font-size:12px;color:var(--muted);margin-top:auto;padding-top:4px}
+.kpi.click{cursor:pointer;transition:border-color .12s}
+.kpi.sel{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.t-brand .k-ic{background:var(--primary-50);color:var(--primary-ink)}
+.t-amber .k-ic{background:var(--amber-50);color:var(--amber)}
+.t-blue .k-ic{background:var(--blue-50);color:var(--blue)}
+.t-slate .k-ic{background:var(--slate-50);color:#4b5563}
+.t-green .k-ic{background:var(--green-50);color:var(--green)}
+.t-red .k-ic{background:var(--red-50);color:var(--red)}
+.t-violet .k-ic{background:var(--violet-50);color:var(--violet)}
+.bar{height:6px;border-radius:99px;background:var(--slate-50);overflow:hidden;display:flex;margin-bottom:6px}
+.bar span{display:block;height:100%}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:16px;align-items:start}
+.list-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.list-row:last-child{border-bottom:0}
+.list-row .grow{flex:1;min-width:0}
+.list-row.click{cursor:pointer}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.summary-line{font-size:14px;color:var(--text-2);margin:-8px 0 14px;line-height:1.7}
+.summary-line b{color:var(--text)}
+
+/* tables */
+.table-wrap{overflow-x:auto}
+table.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;font-size:12px;font-weight:650;color:var(--muted);padding:10px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+.table th.r,.table td.r{text-align:right}
+.table td{padding:12px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+.table tr:last-child td{border-bottom:0}
+.table tr.click{cursor:pointer}
+.table tr.voided .amt{text-decoration:line-through;color:var(--faint)}
+.m-meta{display:none}
+
+/* attendance */
+.date-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-bar .input{width:auto}
+.att-bar{position:sticky;top:var(--topbar);z-index:6;display:flex;align-items:center;gap:14px;padding:10px 16px;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);box-shadow:0 6px 12px -10px rgba(17,24,39,.25)}
+.att-bar .info{flex:1;font-size:13px;color:var(--muted)}
+.att-bar .info b{color:var(--text)}
+.att-row{display:grid;grid-template-columns:28px minmax(200px,1.3fr) minmax(250px,1.2fr) 130px 120px;grid-template-areas:"c p h e a";align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .15s}
+.att-row:last-child{border-bottom:0}
+.att-row.edit{cursor:pointer}
+.att-row.on{background:#f3fbf5}
+.att-row .ar-c{grid-area:c;display:flex;align-items:center}
+.att-row .ar-p{grid-area:p}.att-row .ar-h{grid-area:h}.att-row .ar-e{grid-area:e;text-align:right}.att-row .ar-a{grid-area:a;display:flex;justify-content:flex-end;gap:6px}
+.att-row input.cb{width:20px;height:20px;accent-color:var(--green)}
+.att-row.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,30%{background:var(--primary-100)}100%{background:transparent}}
+.st-ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.st-ic.present{background:var(--green)} .st-ic.absent{background:var(--red)}
+.hours{display:flex;gap:12px;align-items:flex-end;cursor:default}
+.hnum label{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.hnum.ot label{color:#6d28d9}
+.stepper{display:flex;align-items:center}
+.stepper button{width:30px;height:34px;border:1px solid var(--border-strong);background:var(--surface-2);font-weight:700;color:var(--muted)}
+.stepper button:first-child{border-radius:9px 0 0 9px;border-right:0}
+.stepper button:last-child{border-radius:0 9px 9px 0;border-left:0}
+.stepper .input{border-radius:0;width:46px;height:34px;text-align:center;font-weight:650;padding:0 4px}
+.hnum.ot .stepper button,.hnum.ot .input{border-color:#c4b5fd}
+.hnum.ot .input{background:#faf5ff}
+.no-hours{font-size:12.5px;color:var(--faint)}
+.earn{font-weight:700;font-variant-numeric:tabular-nums}
+.earn small{display:block;font-size:11px;color:var(--muted);font-weight:550}
+.lockline{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
+.ro-hours{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .dh{font-size:11px;font-weight:650;color:var(--faint);text-align:center}
+.cal .d{min-height:70px;border-radius:9px;padding:6px 7px;cursor:pointer;display:flex;flex-direction:column;gap:1px;background:var(--slate-50);color:var(--muted);overflow:hidden}
+.cal .d .dn{font-size:12.5px;font-weight:700}
+.cal .d.sel{box-shadow:inset 0 0 0 2px var(--primary-hover)}
+.cal .d .ot{font-size:10.5px;font-weight:700;color:#6d28d9;line-height:1.15}
+.cal .d .pd{font-size:10.5px;font-weight:700;color:#0369a1;line-height:1.15;margin-top:auto}
+.cal .d.present{background:#dcfce7;color:#166534}
+.cal .d.absent{background:#fee2e2;color:#991b1b}
+.cal .d.future,.cal .d.pre{background:transparent;color:#d1d5db;border:1px dashed var(--border);cursor:default}
+.cal .d.today{box-shadow:inset 0 0 0 2px var(--text)}
+.cal .d.blank{background:transparent;cursor:default}
+.cal-sum{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.cal-sum b{color:var(--text);font-variant-numeric:tabular-nums}
+
+/* detail header */
+.profile{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.profile .info{flex:1;min-width:220px}
+.prof-top{display:contents}
+.profile h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:22px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;color:var(--muted);font-size:13px}
+.facts span{display:inline-flex;align-items:center;gap:6px}
+.reveal{border:0;background:none;color:var(--primary-ink);font-weight:600;font-size:12px;padding:0 2px}
+.terms{display:grid;grid-template-columns:repeat(3,1fr)}
+.terms > div{padding:16px 18px;border-right:1px solid var(--border)}
+.terms > div:last-child{border-right:0}
+.terms .tv{font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.terms .tl{font-size:12px;color:var(--muted);font-weight:550}
+.terms-foot{display:flex;align-items:center;gap:8px;padding:11px 18px;border-top:1px solid var(--border);background:var(--surface-2);font-size:12.5px;color:var(--muted);border-radius:0 0 14px 14px}
+.terms-foot a{color:var(--primary-ink);font-weight:600}
+.due-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-radius:var(--radius);color:#fff;flex-wrap:wrap}
+.due-hero.pending{background:linear-gradient(135deg,#b45309,#f59e0b)}
+.due-hero.over{background:linear-gradient(135deg,#0369a1,#38bdf8)}
+.due-hero.settled{background:linear-gradient(135deg,#15803d,#4ade80)}
+.due-hero .bl{font-size:13px;opacity:.92;font-weight:600}
+.due-hero .bv{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.due-hero .bf{font-size:12px;opacity:.92}
+.due-hero .btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);padding:0 12px}
+.tabs button{border:0;background:transparent;height:46px;padding:0 12px;font-weight:650;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:8px}
+.tabs button.on{color:var(--text);border-bottom-color:var(--primary)}
+.tabs .n{font-size:11px;background:var(--slate-50);padding:1px 7px;border-radius:99px}
+
+/* groups */
+.group-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.gcard{padding:0;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;text-align:left}
+.gcard .gtop{height:6px;border-radius:14px 14px 0 0}
+.gcard .gbody{padding:16px 18px;flex:1}
+.gcard .gfoot{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border);background:var(--surface-2);border-radius:0 0 14px 14px}
+.gstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.gstats div{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.gstats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.gstats span{font-size:11px;color:var(--muted);font-weight:550}
+.stack{display:flex}
+.stack .avatar{border:2px solid #fff;margin-left:-8px}
+.stack .avatar:first-child{margin-left:0}
+.gcard.new{border-style:dashed;align-items:center;justify-content:center;text-align:center;color:var(--muted);min-height:200px;box-shadow:none;background:transparent;border-width:1.5px}
+.timeline{list-style:none;margin:0;padding:6px 18px 18px}
+.timeline li{position:relative;padding:12px 0 12px 30px}
+.timeline li::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--border)}
+.timeline li:first-child::before{top:18px}
+.timeline li:last-child::before{bottom:calc(100% - 18px)}
+.timeline .tdot{position:absolute;left:2px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--border-strong)}
+.timeline .tdot.update{border-color:var(--primary-600);background:var(--primary-50)}
+.timeline .tdot.members{border-color:var(--violet);background:var(--violet-50)}
+.timeline .tdot.created{border-color:var(--text)}
+.timeline .tt{font-weight:600;font-size:13px}
+.timeline .tm{font-size:12px;color:var(--muted)}
+.diff{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.diff span{font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:2px 8px}
+.diff s{color:var(--faint)}
+.member-pick{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:12px}
+.member-pick label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+.member-pick label:last-child{border-bottom:0}
+.member-pick label.dis{cursor:not-allowed;opacity:.55}
+
+/* picker (single select + search) */
+.picker{border:1px solid var(--border-strong);border-radius:12px;overflow:hidden}
+.picker .search{min-width:0;border-bottom:1px solid var(--border)}
+.picker .search .input{border:0;border-radius:0;height:44px;box-shadow:none}
+.picker-list{max-height:232px;overflow:auto}
+.pick-row{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border)}
+.pick-row:last-child{border-bottom:0}
+.pick-row.on{background:var(--primary-50)}
+.pick-row .radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--border-strong);flex:none;display:grid;place-items:center}
+.pick-row.on .radio{border-color:var(--primary);background:var(--primary)}
+.pick-row.on .radio::after{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+.pick-row .t{flex:1;min-width:0}
+.due-box{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:12px;border:1px solid;margin-top:14px}
+.due-box.pending{background:var(--amber-50);border-color:#fde68a;color:#92400e}
+.due-box.over{background:var(--blue-50);border-color:#bae6fd;color:#075985}
+.due-box.settled{background:var(--green-50);border-color:#bbf7d0;color:#166534}
+.due-box.neutral{background:var(--surface-2);border-color:var(--border);color:var(--text)}
+.due-box .dv{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.due-box .dl{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;opacity:.85}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;animation:fade .15s ease}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:pop .18s ease}
+.modal.lg{max-width:720px}
+.modal.sm{max-width:440px}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.modal-head p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.modal-body{padding:20px;overflow:auto;flex:1}
+.modal-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--border);background:var(--surface-2);border-radius:0 0 18px 18px}
+.modal-foot .left{margin-right:auto;font-size:13px;color:var(--muted)}
+.confirm-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:16px 0 0;padding:14px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px}
+.summary dt{color:var(--muted);font-size:13px}
+.summary dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.summary .total{grid-column:1/-1;border-top:1px dashed var(--border-strong);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.summary .total:first-child{border-top:0;padding-top:0}
+.summary .total b{font-size:20px}
+.c-list{border:1px solid var(--border);border-radius:12px;max-height:280px;overflow:auto;margin-top:14px}
+.c-list .list-row{padding:10px 14px}
+.quick-amts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.method{display:flex;gap:10px;flex-wrap:wrap}
+.method label{flex:1;min-width:140px;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--border-strong);border-radius:12px;cursor:pointer;font-weight:600}
+.method label.on{border-color:var(--primary-600);background:var(--primary-50);box-shadow:0 0 0 1px var(--primary-600)}
+.method label.dis{opacity:.55;cursor:not-allowed}
+.method input{accent-color:var(--primary)}
+.person-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.kpis.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.k-unit{font-size:14px;color:var(--muted);font-weight:600;letter-spacing:0}
+.due-card.t-amber{background:#fef6dc;border-color:#f8dc8a}
+.due-card.t-amber .k-label,.due-card.t-amber .k-foot{color:#92400e}
+.due-card.t-amber .k-val{color:#78350f}
+.due-card.t-green{background:#eaf6ee;border-color:#b9dfc6}
+.due-card.t-green .k-label,.due-card.t-green .k-foot{color:#2f7a4b}
+.due-card.t-green .k-val{color:#24573a}
+.due-card.t-blue{background:#e8f4fd;border-color:#b6dcf6}
+.due-card.t-blue .k-label,.due-card.t-blue .k-foot{color:#075985}
+.due-card.t-blue .k-val{color:#0c4a6e}
+.due-card .k-ic{background:rgba(255,255,255,.7)}
+.due-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;margin-bottom:16px}
+.emp-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.profile-card{padding:18px 20px;margin-bottom:16px}
+.prof-toggle{display:none;transition:transform .15s}
+.profile-card.open .prof-toggle{transform:rotate(180deg)}
+.filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.filter-grid .field label{font-size:12px;margin-bottom:4px}
+.filter-grid .input,.filter-grid .input-group .pre{height:36px}
+.tfoot-total{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-top:2px solid var(--primary-600);background:var(--primary-50);font-weight:700;font-size:15px;color:var(--primary-ink)}
+.tfoot-total .amt{font-size:19px;font-weight:800;color:var(--primary-ink)}
+.tfoot-total .muted{color:#4f7f62!important}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.pager .pg{display:flex;align-items:center;gap:8px}
+.m-head{display:none}
+.day-detail{margin-top:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:12px 14px}
+.dd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.dd-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dd-g span{display:block;font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.dd-g b{font-variant-numeric:tabular-nums}
+.is-dis{opacity:.45;pointer-events:none}
+.att-row.att-th{padding:9px 16px;background:var(--surface-2);font-size:12px;font-weight:650;color:var(--muted);row-gap:0}
+.att-sum{font-size:12.5px;color:var(--muted);margin-top:2px}
+.att-sum b{color:var(--text)}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes slideup{from{opacity:0;transform:translateY(10px)}}
+.toasts{position:fixed;right:22px;bottom:22px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{pointer-events:auto;background:#111827;color:#fff;padding:12px 14px;border-radius:12px;display:flex;gap:10px;align-items:flex-start;box-shadow:var(--shadow-lg);animation:slideup .2s ease;max-width:380px;font-weight:500}
+.toast .ic{color:#a7d7b8;margin-top:1px}
+.toast small{display:block;color:#9ca3af;font-weight:450;margin-top:2px}
+.bottom-nav{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){
+  .kpis.c5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid-2,.grid-side,.emp-grid{grid-template-columns:1fr}
+  .att-th .ar-h{display:none}
+  .att-row{grid-template-columns:28px minmax(180px,1fr) auto 110px;grid-template-areas:"c p e a" ". h h h"}
+}
+@media (max-width:900px){
+  :root{--topbar:56px}
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .mobile-brand{display:flex}
+  .crumbs{display:none}
+  .gsearch{margin-left:0;max-width:none}
+  .gsearch kbd{display:none}
+  .gsearch input{padding-right:12px}
+  .topbar{padding:0 14px;gap:10px}
+  .page{padding:18px 16px 100px}
+  .kpis.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:650;color:var(--muted)}
+  .bottom-nav a.active{color:var(--primary-ink)}
+  .toasts{left:16px;right:16px;bottom:84px}
+  .toast{max-width:none}
+}
+@media (max-width:720px){
+  .hide-m{display:none!important}
+  .show-m{display:block}
+  .lang{display:none}
+  h1{font-size:21px}
+  .page-head{align-items:flex-start;margin-bottom:16px}
+  .head-actions{width:100%}
+  .head-actions .btn{flex:1}
+  .kpis,.kpis.c5,.kpis.c4{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:13px}
+  .kpi .k-val{font-size:20px}
+  .kpi .k-ic{width:28px;height:28px}
+  .form-grid,.form-grid.three{grid-template-columns:1fr}
+  .toolbar select.input{flex:1}
+  .search{min-width:100%}
+  .card.flat-m{border-left:0;border-right:0;border-radius:0;margin-left:-16px;margin-right:-16px;box-shadow:none}
+  /* tables become plain lists */
+  .table.list-m,.table.list-m tbody{display:block}
+  .table.list-m thead{display:none}
+  .table.list-m tr{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+  .table.list-m tr:last-child{border-bottom:0}
+  .table.list-m td{display:none;border:0;padding:0;background:transparent!important}
+  .table.list-m td.c-main{display:block;flex:1;min-width:0}
+  .table.list-m td.c-end{display:block;text-align:right;flex:none}
+  .m-meta{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .att-row{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"c p e" ". h h" ". a a";padding:12px 16px;gap:8px 12px}
+  .att-row .ar-a:empty{display:none}
+  .att-row .ar-a{justify-content:flex-start}
+  .terms > div{padding:12px}
+  .terms .tv{font-size:16px}
+  .overlay{align-items:flex-end;padding:0}
+  .modal,.modal.lg,.modal.sm{max-width:none;max-height:92vh;border-radius:20px 20px 0 0;animation:sheet .22s ease}
+  .modal-head{position:relative;padding-top:22px}
+  .modal-head::before{content:"";position:absolute;left:50%;transform:translateX(-50%);top:7px;width:40px;height:4px;border-radius:9px;background:var(--border-strong)}
+  .modal-foot{border-radius:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .modal-foot .btn{flex:1}
+  .modal-foot .left{display:none}
+  .date-bar{width:100%}
+  .date-bar .input{flex:1}
+  .cal{gap:4px}
+  .cal .d{min-height:50px;padding:4px 4px}
+  .cal .d .dn{font-size:11.5px}
+  .cal .d .ot,.cal .d .pd{font-size:8.5px}
+  .page{padding-top:14px}
+  .sum3{grid-template-columns:1fr 1fr;gap:10px}
+  .sum3 .due-card{grid-column:1/-1}
+  .profile-card{padding:14px 16px}
+  .profile-card .avatar.lg{width:44px;height:44px;font-size:16px}
+  .profile-card h1{font-size:18px}
+  .profile-card .prof-toggle{display:grid;margin-left:auto}
+  .profile-card .profile{flex-wrap:nowrap;align-items:center}
+  .profile-card .info{min-width:0}
+  .profile-card.open .profile{flex-wrap:wrap}
+  .profile-card:not(.open) .prof-more{display:none!important}
+  .profile-card .prof-top{display:flex;gap:12px;align-items:center;flex:1;min-width:0;cursor:pointer}
+  .profile-card.open .prof-top{align-items:flex-start}
+  .profile-card .facts{flex-direction:column;gap:6px}
+  .filter-grid{grid-template-columns:1fr 1fr}
+  .m-head{display:flex;justify-content:space-between;padding:8px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:12px;font-weight:650;color:var(--muted)}
+  .tfoot-total,.pager{padding-left:16px;padding-right:16px}
+  .att-head{flex-wrap:nowrap;align-items:center;margin-bottom:10px;gap:8px}
+  .att-head h1{font-size:19px}
+  .att-head .date-bar{width:auto;flex:none;gap:4px;flex-wrap:nowrap}
+  .att-head .date-bar .input{width:124px;flex:none;height:34px;padding:0 6px;font-size:13px}
+  .att-head .icon-btn{width:30px;height:30px}
+  .att-tools{flex-wrap:nowrap;padding:10px 16px}
+  .att-tools .search{min-width:0}
+  .att-tools select.input{flex:0 0 110px;min-width:0;padding-right:28px}
+  .att-tools .chips{display:none}
+  .att-th .ar-h,.att-th .ar-a{display:none}
+  .att-row .ar-h:has(.no-hours){display:none}
+  .att-row.att-th{padding:7px 16px}
+  .att-bar{padding:8px 16px}
+  .att-tools{padding:8px 16px}
+  .pay-tools{flex-wrap:wrap}
+}
+@keyframes sheet{from{transform:translateY(40px);opacity:.4}}
+
+/* hover effects only for real mouse pointers — touch screens can't hover */
+@media (hover:hover) and (pointer:fine){
+  .nav a:hover{background:var(--slate-50)}
+  .crumbs a:hover{color:var(--text)}
+  .gs-item:hover,.gs-item.hl{background:var(--primary-50)}
+  .back:hover{color:var(--text)}
+  .btn:hover{background:var(--surface-2)}
+  .btn.primary:hover{background:var(--primary-hover)}
+  .btn.danger-ghost:hover{background:var(--red-50)}
+  .btn.ghost:hover{background:var(--slate-50)}
+  .icon-btn:hover{background:var(--slate-50);color:var(--text)}
+  .seg button:hover{color:var(--text)}
+  .chip:hover{border-color:var(--border-strong)}
+  .kpi.click:hover{border-color:var(--border-strong)}
+  .list-row.click:hover{background:var(--surface-2)}
+  .table tr.click:hover td{background:#fafbfd}
+  .att-row.edit:hover{background:var(--surface-2)}
+  .att-row.on:hover{background:#ecf8ef}
+  .cal .d:not(.blank):not(.future):not(.pre):hover{filter:brightness(.97)}
+  .due-hero .btn:hover{background:rgba(255,255,255,.28)}
+  .gcard:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px rgba(17,24,39,.2);border-color:var(--border-strong)}
+  .gcard.new:hover{color:var(--primary-ink);border-color:var(--primary-600);background:var(--primary-50)}
+  .member-pick label:hover{background:var(--surface-2)}
+  .member-pick label.dis:hover{background:transparent}
+  .pick-row:hover{background:var(--surface-2)}
+}
+/* touch: no hover, so controls get visible resting styles + press feedback */
+*{-webkit-tap-highlight-color:transparent}
+.gs-item.hl{background:var(--primary-50)}
+.btn:active{transform:scale(.98)}
+@media (hover:none),(max-width:720px){
+  .btn.ghost{background:var(--slate-50);border-color:var(--border)}
+  .icon-btn{background:var(--slate-50);color:var(--text-2)}
+  .btn:active{background:var(--surface-2)}
+  .btn.primary:active{background:var(--primary-hover)}
+  .btn.danger-ghost:active{background:var(--red-50)}
+  .btn.ghost:active,.icon-btn:active{background:var(--border)}
+  .nav a:active,.list-row.click:active,.member-pick label:not(.dis):active,.pick-row:active,.att-row.edit:not(.on):active,.gs-item:active{background:var(--surface-2)}
+  .table tr.click:active td{background:var(--surface-2)}
+  .cal .d:not(.blank):not(.future):not(.pre):active{filter:brightness(.95)}
+  .chip:active,.kpi.click:active,.gcard:active{border-color:var(--border-strong)}
+  .gcard.new{color:var(--primary-ink);border-color:var(--primary-600);background:var(--primary-50)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Primary">
+    <div class="brand"><div class="brand-mark">K</div><div><b>Kaaj</b><span>Employer portal</span></div></div>
+    <div class="nav-label" id="menu-label">Menu</div>
+    <nav class="nav" id="side-nav"></nav>
+    <div class="side-card">
+      <b style="font-size:13px">Today's attendance</b>
+      <p id="side-att-text">—</p>
+      <a class="btn sm primary block" href="#/attendance">Mark attendance</a>
+    </div>
+    <div class="side-user">
+      <div class="avatar sm" style="background:#111827;color:#fff">SC</div>
+      <div class="who"><b>Sarkar Construction</b><span>Employer · Google sign-in</span></div>
+      <button class="icon-btn" title="Sign out" aria-label="Sign out" onclick="toast('Signed out (demo)')" id="signout"></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><div class="brand-mark" style="width:32px;height:32px;font-size:13px;border-radius:9px">K</div></div>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="gsearch" id="gsearch">
+        <span id="gs-ic"></span>
+        <input id="gs" type="search" placeholder="Search employees, groups, phone…" autocomplete="off" aria-label="Search" oninput="gsearch(this.value)" onfocus="gsearch(this.value)" onblur="setTimeout(gsHide,150)" onkeydown="gsKey(event)">
+        <kbd>⌘K</kbd>
+        <div class="gs-drop" id="gs-drop" role="listbox"></div>
+      </div>
+      <div class="top-right">
+        <div class="lang" role="group" aria-label="Language">
+          <button class="on" data-lang="en" onclick="setLang('en')">EN</button>
+          <button data-lang="bn" onclick="setLang('bn')">বাং</button>
+        </div>
+        <div class="avatar sm" style="background:#111827;color:#fff" title="Sarkar Construction">SC</div>
+      </div>
+    </header>
+    <main class="page" id="view" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="bottom-nav" id="bottom-nav" aria-label="Primary"></nav>
+<div id="modal-root"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   Icons
+   ========================================================= */
+const I={
+  dashboard:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  left:'<path d="m15 18-6-6 6-6"/>', right:'<path d="m9 18 6-6-6-6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>', filter:'<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>', check:'<path d="M20 6 9 17l-5-5"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  edit:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  idcard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h4M6 14h8"/><circle cx="17" cy="11" r="2"/>',
+  cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  trend:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  usercheck:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+  userx:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
+  hourglass:'<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+  coins:'<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+};
+const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||''}</svg>`;
+document.getElementById('signout').innerHTML=ic('logout');
+document.getElementById('gs-ic').outerHTML=ic('search',16);
+
+/* =========================================================
+   Utils
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)};
+const TODAY=iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const dow=s=>new Date(s+'T00:00:00').getDay();
+const niceDate=s=>new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const shortDate=s=>new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const longDate=s=>new Date(s+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const relDate=s=>s===TODAY?'Today':s===addDays(TODAY,-1)?'Yesterday':shortDate(s);
+const money=n=>(n<0?'−':'')+'₹'+Math.abs(+n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const round100=n=>Math.round(n/100)*100;
+const fmtPhone=p=>p.replace(/^\+91(\d{5})(\d{5})$/,'+91 $1 $2');
+const normPhone=v=>{const d=String(v).replace(/\D/g,'');if(d.length===10)return'+91'+d;if(d.length===12&&d.startsWith('91'))return'+'+d;return null};
+const fmtAadhaar=a=>(a||'').replace(/(\d{4})(?=\d)/g,'$1 ');
+const maskAadhaar=a=>a?'XXXX XXXX '+a.slice(8):'—';
+const initials=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const PALETTE=[['#e0e7ff','#3730a3'],['#fef3c7','#92400e'],['#fce7f3','#9d174d'],['#dcfce7','#166534'],['#e0f2fe','#075985'],['#ede9fe','#5b21b6'],['#ffedd5','#9a3412'],['#f3f4f6','#374151']];
+const avatar=(name,cls='')=>{let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;const[bg,fg]=PALETTE[h%PALETTE.length];return`<div class="avatar ${cls}" style="background:${bg};color:${fg}">${initials(name)}</div>`};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed=20261206;
+const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const MONTH_START=TODAY.slice(0,8)+'01';
+const isMobile=()=>matchMedia('(max-width:720px)').matches;
+
+/* =========================================================
+   Sample data
+   Terms: hourly rate, overtime rate (defaults to hourly rate), work hours/day.
+   A person belongs to at most one group; in a group, the group's terms apply.
+   ========================================================= */
+const groups=[
+  {id:'g1',name:'Masons',rate:120,otRate:150,work:8,color:'#0ea5e9',created:addDays(TODAY,-210)},
+  {id:'g2',name:'Helpers',rate:80,otRate:100,work:8,color:'#8b5cf6',created:addDays(TODAY,-200)},
+  {id:'g3',name:'Painters',rate:100,otRate:null,work:8,color:'#f59e0b',created:addDays(TODAY,-150)},
+  {id:'g4',name:'Electricians',rate:150,otRate:180,work:7,color:'#e11d48',created:addDays(TODAY,-90)},
+];
+groups[0].history=[
+  {date:groups[0].created,kind:'created',title:'Group created',changes:[{f:'Rate',to:'₹110/h'},{f:'OT rate',to:'₹110/h'},{f:'Work hours',to:'8h'}]},
+  {date:addDays(TODAY,-120),kind:'members',title:'4 members added',note:'Rahim Sheikh, Sujit Mondal, Bapi Das, Anwar Hossain'},
+  {date:addDays(TODAY,-62),kind:'update',title:'Wage defaults updated',changes:[{f:'Rate',from:'₹110/h',to:'₹120/h'}]},
+  {date:addDays(TODAY,-19),kind:'update',title:'Wage defaults updated',changes:[{f:'OT rate',from:'₹120/h',to:'₹150/h'}]},
+];
+groups[1].history=[
+  {date:groups[1].created,kind:'created',title:'Group created',changes:[{f:'Rate',to:'₹75/h'},{f:'OT rate',to:'₹75/h'},{f:'Work hours',to:'8h'}]},
+  {date:addDays(TODAY,-150),kind:'members',title:'5 members added',note:'Tapas Ghosh, Mithun Roy, Rakesh Paul, Babu Sheikh, Salma Khatun'},
+  {date:addDays(TODAY,-40),kind:'update',title:'Wage defaults updated',changes:[{f:'Rate',from:'₹75/h',to:'₹80/h'},{f:'OT rate',from:'₹75/h',to:'₹100/h'}]},
+];
+groups[2].history=[
+  {date:groups[2].created,kind:'created',title:'Group created',changes:[{f:'Rate',to:'₹100/h'},{f:'OT rate',to:'same as rate'},{f:'Work hours',to:'8h'}]},
+  {date:addDays(TODAY,-90),kind:'members',title:'Imran Ali added'},
+];
+groups[3].history=[
+  {date:groups[3].created,kind:'created',title:'Group created',changes:[{f:'Rate',to:'₹140/h'},{f:'OT rate',to:'₹170/h'},{f:'Work hours',to:'7h'}]},
+  {date:addDays(TODAY,-30),kind:'update',title:'Wage defaults updated',changes:[{f:'Rate',from:'₹140/h',to:'₹150/h'},{f:'OT rate',from:'₹170/h',to:'₹180/h'}]},
+];
+const EMP_SEED=[
+  ['Rahim Sheikh','g1',200],['Sujit Mondal','g1',180],['Bapi Das','g1',160],['Anwar Hossain','g1',120],
+  ['Tapas Ghosh','g2',190],['Mithun Roy','g2',170],['Rakesh Paul','g2',140],['Salma Khatun','g2',100],
+  ['Gopal Biswas','g3',150],['Nirmal Sarkar','g3',130],['Imran Ali','g3',90],
+  ['Debu Halder','g4',88],['Kartik Majhi','g4',60],
+  ['Pinki Das',null,75,{rate:95,otRate:null,work:8}],['Rina Bibi',null,20,{rate:85,otRate:100,work:8}],
+  ['Babu Sheikh','g2',210,null,'inactive'],
+];
+const employees=EMP_SEED.map((r,i)=>({
+  id:'e'+(i+1),name:r[0],groupId:r[1],joined:addDays(TODAY,-r[2]),rate:r[3]?.rate??null,otRate:r[3]?.otRate??null,work:r[3]?.work??null,status:r[4]||'active',
+  phone:'+91'+(9800000000+((i+1)*7919731)%199999999),
+  email:i%2===0?r[0].toLowerCase().replace(' ','.')+'@gmail.com':'',
+  aadhaar:String(200000000000+((i+7)*7349133771)%699999999999),
+}));
+const DIRECTORY=[{name:'Shankar Pal',phone:'+919876543210',email:'shankar.pal@gmail.com',aadhaar:'482193746821'}];
+
+const empById=id=>employees.find(e=>e.id===id);
+const groupById=id=>groups.find(g=>g.id===id);
+const activeEmps=()=>employees.filter(e=>e.status==='active');
+const members=gid=>employees.filter(e=>e.groupId===gid&&e.status==='active');
+function terms(e){const g=groupById(e.groupId);
+  if(g)return{group:g,src:'group',rate:g.rate,otRate:g.otRate??g.rate,work:g.work};
+  return{group:null,src:'own',rate:e.rate||0,otRate:e.otRate??e.rate??0,work:e.work||0}}
+const dayEarn=(reg,ot,t)=>reg*t.rate+ot*t.otRate;
+
+const att={};
+const akey=(d,id)=>d+'|'+id;
+const getAtt=(d,id)=>att[akey(d,id)];
+for(let k=45;k>=1;k--){
+  const d=addDays(TODAY,-k); if(dow(d)===0) continue;
+  employees.forEach(e=>{
+    if(e.joined>d) return; if(e.status==='inactive'&&k<12) return;
+    const t=terms(e),present=rnd()<.86;let reg=0,ot=0;
+    if(present){reg=t.work;if(rnd()<.08)reg=Math.max(4,reg-2);ot=rnd()<.4?(rnd()<.5?1:2):0}
+    att[akey(d,e.id)]={status:present?'present':'absent',reg,ot,rate:t.rate,otRate:t.otRate,earned:dayEarn(reg,ot,t)};
+  });
+}
+activeEmps().slice(0,5).forEach((e,i)=>{const t=terms(e),ot=i%2?2:0;att[akey(TODAY,e.id)]={status:'present',reg:t.work,ot,rate:t.rate,otRate:t.otRate,earned:dayEarn(t.work,ot,t)}});
+{const t=terms(empById('e6'));att[akey(TODAY,'e6')]={status:'absent',reg:0,ot:0,rate:t.rate,otRate:t.otRate,earned:0}}
+
+const earnedBetween=(id,from='0000',to='9999')=>{let s=0;for(const k in att){const[d,eid]=k.split('|');if(eid===id&&d>=from&&d<=to)s+=att[k].earned}return s};
+const payments=[],batches=[];let pseq=1040,bseq=11;
+const addPay=o=>{const p={id:'P-'+(++pseq),method:'cash',voided:null,note:'',batchId:null,...o};payments.push(p);return p};
+employees.forEach(e=>{const a=round100(earnedBetween(e.id,'0000',addDays(TODAY,-32)));if(a>0)addPay({empId:e.id,amount:a,date:addDays(TODAY,-31),note:'Monthly settlement'})});
+const groupPayout=(gid,date,from,to,note)=>{const b={id:'B-'+(++bseq),groupId:gid,date,note};batches.push(b);members(gid).forEach(e=>{const a=round100(earnedBetween(e.id,from,to));if(a>0)addPay({empId:e.id,amount:a,date,batchId:b.id,note})})};
+['g1','g2'].forEach(g=>groupPayout(g,addDays(TODAY,-16),addDays(TODAY,-31),addDays(TODAY,-17),'Fortnight payout'));
+activeEmps().filter(e=>!['g1','g2'].includes(e.groupId)).forEach(e=>{const a=round100(earnedBetween(e.id,addDays(TODAY,-31),addDays(TODAY,-17))*.9);if(a>0)addPay({empId:e.id,amount:a,date:addDays(TODAY,-15),note:'Fortnight wages'})});
+['g1','g2'].forEach(g=>groupPayout(g,addDays(TODAY,-8),addDays(TODAY,-16),addDays(TODAY,-9),'Weekly payout'));
+activeEmps().filter(e=>['g3',null].includes(e.groupId)).forEach(e=>{const a=round100(earnedBetween(e.id,addDays(TODAY,-16),addDays(TODAY,-9)));if(a>0)addPay({empId:e.id,amount:a,date:addDays(TODAY,-8),note:'Weekly wages'})});
+groupPayout('g4',addDays(TODAY,-6),addDays(TODAY,-16),addDays(TODAY,-7),'Weekly payout');
+addPay({empId:'e11',amount:1500,date:addDays(TODAY,-9),note:'Part payment'});
+addPay({empId:'e6',amount:9000,date:addDays(TODAY,-3),note:'Advance — family function'});
+addPay({empId:'e14',amount:9000,date:addDays(TODAY,-2),note:'Advance — medical'});
+[[-27,500],[-22,800],[-12,500],[-4,1000]].forEach(([d,a])=>addPay({empId:'e1',amount:a,date:addDays(TODAY,d),note:'Advance'}));
+addPay({empId:'e1',amount:2000,date:addDays(TODAY,-1),note:'Weekly wages'});
+addPay({empId:'e14',amount:1200,date:TODAY,note:'Weekly wages'});
+const paidTotal=(id,from='0000',to='9999')=>sum(payments.filter(p=>p.empId===id&&!p.voided&&p.date>=from&&p.date<=to).map(p=>p.amount));
+const balance=id=>earnedBetween(id)-paidTotal(id);
+{const b=balance('e16');if(b>0)addPay({empId:'e16',amount:b,date:addDays(TODAY,-10),note:'Final settlement'})}
+
+/* =========================================================
+   State, i18n, router
+   ========================================================= */
+const state={empQ:'',empGroup:'all',empStatus:'active',empTab:'log',calOffset:0,showAadhaar:false,
+  attDate:TODAY,attQ:'',attFilter:'all',attGroup:'all',drafts:{},editing:new Set(),
+  payType:'all',payQ:'',payRange:'month',lang:'en',
+  epFor:null,ep:{from:'',to:'',min:'',max:'',page:1},calSel:TODAY,profOpen:false,
+  pf:{from:'',to:'',min:'',max:'',emps:[]}};
+const NAV=[
+  {k:'dashboard',icon:'dashboard',en:'Dashboard',bn:'ড্যাশবোর্ড'},
+  {k:'employees',icon:'users',en:'Employees',bn:'কর্মচারী'},
+  {k:'groups',icon:'layers',en:'Groups',bn:'দল'},
+  {k:'attendance',icon:'calendar',en:'Attendance',bn:'হাজিরা'},
+  {k:'payments',icon:'wallet',en:'Payments',bn:'পেমেন্ট'},
+];
+const navLabel=k=>{const n=NAV.find(x=>x.k===k);return n?n[state.lang]:k};
+function setLang(l){state.lang=l;document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===l));$('#menu-label').textContent=l==='bn'?'মেনু':'Menu';route()}
+function renderNav(sec){
+  const present=activeEmps().filter(e=>getAtt(TODAY,e.id)?.status==='present').length,total=activeEmps().length;
+  $('#side-nav').innerHTML=NAV.map(n=>`<a href="#/${n.k}" class="${sec===n.k?'active':''}">${ic(n.icon)}<span>${n[state.lang]}</span></a>`).join('');
+  $('#bottom-nav').innerHTML=NAV.map(n=>`<a href="#/${n.k}" class="${sec===n.k?'active':''}">${ic(n.icon,20)}<span>${n[state.lang]}</span></a>`).join('');
+  $('#side-att-text').textContent=`${present} of ${total} present today`;
+}
+const go=h=>{location.hash=h};
+function route(){
+  const [sec='dashboard',id]=(location.hash.replace(/^#\/?/,'')||'dashboard').split('/');
+  renderNav(sec);
+  const views={dashboard:viewDashboard,employees:id?()=>viewEmployee(id):viewEmployees,groups:id?()=>viewGroup(id):viewGroups,attendance:viewAttendance,payments:viewPayments};
+  const v=views[sec]||viewDashboard;
+  let crumb=`<span class="cur">${navLabel(sec)}</span>`;
+  if(id){const name=sec==='employees'?empById(id)?.name:groupById(id)?.name;crumb=`<a href="#/${sec}">${navLabel(sec)}</a>${ic('right',14)}<span class="cur">${esc(name||'Not found')}</span>`}
+  $('#crumbs').innerHTML=crumb;
+  $('#view').innerHTML=v();
+  if(sec==='attendance')renderAttList();
+  document.title=navLabel(sec)+' · Employer Panel';
+}
+window.addEventListener('hashchange',()=>{closeModal();route();window.scrollTo(0,0)});
+
+/* ---------- global search ---------- */
+let gsIdx=0;
+function gsearch(v){
+  const q=v.trim().toLowerCase(),d=$('#gs-drop');gsIdx=0;
+  if(!q){d.classList.remove('open');d.innerHTML='';return}
+  const qd=q.replace(/\D/g,'');
+  const es=employees.filter(e=>e.name.toLowerCase().includes(q)||(qd.length>=3&&e.phone.includes(qd))).slice(0,6);
+  const gs=groups.filter(g=>g.name.toLowerCase().includes(q)).slice(0,3);
+  let h='';
+  if(es.length)h+='<div class="gs-h">Employees</div>'+es.map(e=>`<a class="gs-item" href="#/employees/${e.id}" onmousedown="event.preventDefault()" onclick="gsHide(true)">${avatar(e.name,'sm')}<span class="t"><b>${esc(e.name)}</b><span class="s">${fmtPhone(e.phone)} · ${groupById(e.groupId)?.name||'No group'}</span></span>${balTag(balance(e.id))}</a>`).join('');
+  if(gs.length)h+='<div class="gs-h">Groups</div>'+gs.map(g=>`<a class="gs-item" href="#/groups/${g.id}" onmousedown="event.preventDefault()" onclick="gsHide(true)"><div class="avatar sm" style="background:${g.color};color:#fff">${ic('layers',14)}</div><span class="t"><b>${esc(g.name)}</b><span class="s">${members(g.id).length} members · ${money(g.rate)}/h</span></span></a>`).join('');
+  d.innerHTML=h||'<div class="gs-empty">No employees or groups match</div>';d.classList.add('open');gsHl();
+}
+function gsHl(){document.querySelectorAll('.gs-item').forEach((el,i)=>el.classList.toggle('hl',i===gsIdx))}
+function gsHide(clear){$('#gs-drop').classList.remove('open');if(clear===true){$('#gs').value='';$('#gs').blur()}}
+function gsKey(e){const items=document.querySelectorAll('.gs-item');
+  if(e.key==='ArrowDown'){gsIdx=Math.min(items.length-1,gsIdx+1);gsHl();e.preventDefault()}
+  else if(e.key==='ArrowUp'){gsIdx=Math.max(0,gsIdx-1);gsHl();e.preventDefault()}
+  else if(e.key==='Enter'&&items[gsIdx]){e.preventDefault();const h=items[gsIdx].getAttribute('href');gsHide(true);location.hash=h}
+  else if(e.key==='Escape'){gsHide(true)}}
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#gs').focus()}});
+
+/* =========================================================
+   Shared UI
+   ========================================================= */
+const kpi=(label,val,foot,icon,tone,cls='',attrs='',top='')=>`<div class="card kpi t-${tone} ${cls}" ${attrs}><div class="k-top">${top||`<span class="k-label">${label}</span>`}<span class="k-ic">${ic(icon,17)}</span></div><div class="k-val">${val}</div><div class="k-foot">${foot}</div></div>`;
+function balTag(b){if(b>0.004)return`<span class="amt pending">${money(b)}<small>pending</small></span>`;if(b<-0.004)return`<span class="amt over">${money(-b)}<small>overpaid</small></span>`;return`<span class="amt settled">Settled</span>`}
+const dueText=b=>b>0.004?`${money(b)} due`:b<-0.004?`${money(-b)} overpaid`:'All settled';
+const dueTone=b=>b>0.004?'pending':b<-0.004?'over':'settled';
+const statusPill=s=>s==='present'?'<span class="pill green"><span class="dot"></span>Present</span>':s==='absent'?'<span class="pill red"><span class="dot"></span>Absent</span>':'<span class="pill slate"><span class="dot"></span>Not marked</span>';
+const groupChip=g=>g?`<span class="pill slate"><span class="gdot" style="background:${g.color};margin-right:0"></span>${esc(g.name)}</span>`:'<span class="pill slate">No group</span>';
+const hoursText=r=>`${r.reg}h${r.ot?` + ${r.ot}h OT`:''}`;
+
+function openModal({title,sub='',body='',foot='',size=''}){
+  $('#modal-root').innerHTML=`<div class="overlay" onmousedown="if(event.target===this)closeModal()"><div class="modal ${size}" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="modal-head"><div><h3 id="mt">${title}</h3>${sub?`<p>${sub}</p>`:''}</div><button class="icon-btn" onclick="closeModal()" aria-label="Close">${ic('x')}</button></div><div class="modal-body" id="modal-body">${body}</div><div class="modal-foot" id="modal-foot">${foot}</div></div></div>`;
+  document.body.classList.add('modal-open');
+}
+function closeModal(){$('#modal-root').innerHTML='';document.body.classList.remove('modal-open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement?.id!=='gs')closeModal()});
+let _confirm=null;
+function confirmDialog({title,body,confirmText='Confirm',tone='primary',icon='check',iconTone='t-brand',onConfirm}){
+  _confirm=onConfirm;
+  openModal({size:'sm',title,body:`<div class="${iconTone}"><div class="confirm-ic k-ic">${ic(icon,22)}</div></div>${body}`,
+    foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn ${tone}" id="confirm-btn" onclick="runConfirm()">${confirmText}</button>`});
+  setTimeout(()=>$('#confirm-btn')?.focus(),60);
+}
+function runConfirm(){if(_confirm&&_confirm()===false)return;closeModal()}
+function toast(msg,sub=''){const t=document.createElement('div');t.className='toast';t.innerHTML=`${ic('check',18)}<div>${msg}${sub?`<small>${sub}</small>`:''}</div>`;$('#toasts').appendChild(t);setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity=0;setTimeout(()=>t.remove(),300)},3600)}
+function notFound(what){return`<div class="card empty" style="padding:60px">${ic('search',32)}<h2 style="color:var(--text)">${what} not found</h2><p>It may belong to another employer or was removed.</p><a class="btn" href="#/dashboard">Back to dashboard</a></div>`}
+
+/* =========================================================
+   DASHBOARD
+   ========================================================= */
+function viewDashboard(){
+  const act=activeEmps(),today=act.map(e=>getAtt(TODAY,e.id)).filter(Boolean);
+  const present=today.filter(r=>r.status==='present').length;
+  const bals=act.map(e=>balance(e.id)),pending=sum(bals.filter(b=>b>0));
+  const paidAll=sum(payments.filter(p=>!p.voided).map(p=>p.amount)),paidMonth=sum(payments.filter(p=>!p.voided&&p.date>=MONTH_START).map(p=>p.amount));
+  const h=new Date().getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const recent=[...payments].filter(p=>!p.voided).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,6);
+  const top=act.map(e=>({e,b:balance(e.id)})).filter(x=>x.b>0).sort((a,b)=>b.b-a.b).slice(0,6);
+  return `
+  <div class="page-head">
+    <div><div class="eyebrow">${longDate(TODAY)}</div><h1>${greet} 👋</h1><p class="sub">Here's how Sarkar Construction is doing today.</p></div>
+    <div class="head-actions"><a class="btn" href="#/attendance">${ic('calendar')}Mark attendance</a><button class="btn primary" onclick="openPaymentModal()">${ic('cash')}Pay now</button></div>
+  </div>
+  <div class="kpis c4">
+    ${kpi('Total money paid',money(paidAll),`${money(paidMonth)} this month`,'wallet','brand')}
+    ${kpi('Total due',money(pending),`${bals.filter(b=>b>0).length} employees to pay`,'hourglass','amber')}
+    ${kpi('Active employees',act.length,`${groups.length} groups · ${employees.length-act.length} inactive`,'users','slate')}
+    ${kpi("Today's attendance",`${present}<span class="muted" style="font-size:15px;font-weight:600"> / ${act.length}</span>`,
+      `<div class="bar"><span style="width:${present/act.length*100}%;background:var(--green)"></span><span style="width:${(act.length-present)/act.length*100}%;background:#fca5a5"></span></div>${act.length-present} absent`,'usercheck','green','click',`onclick="go('#/attendance')"`)}
+  </div>
+  <section class="card hide-m" style="margin-bottom:16px">
+    <div class="card-head"><div><h2>Monthly total vs monthly paid</h2><p>Last 6 months · all employees</p></div><div class="legend"><span><i style="background:#5fae7c"></i>Monthly total</span><span><i style="background:#cde8d7"></i>Monthly paid</span></div></div>
+    <div class="card-body">${chartSVG()}</div>
+  </section>
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head"><div><h2>Recent payments</h2><p>Cash · latest first</p></div><a class="btn sm ghost" href="#/payments">View all ${ic('right',14)}</a></div>
+      ${recent.map(p=>{const e=empById(p.empId),b=p.batchId&&batches.find(x=>x.id===p.batchId);return`<div class="list-row">${avatar(e.name)}<div class="grow"><div class="strong">${esc(e.name)}</div><div class="small muted">${relDate(p.date)} · ${b?'Group · '+groupById(b.groupId).name:'Individual'}</div></div><span class="amt">${money(p.amount)}</span></div>`}).join('')}
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Highest dues</h2><p>Earned minus paid</p></div></div>
+      ${top.map(x=>`<div class="list-row">${avatar(x.e.name)}<div class="grow"><a class="strong" href="#/employees/${x.e.id}">${esc(x.e.name)}</a><div class="small muted">${groupById(x.e.groupId)?.name||'No group'}</div></div><span class="amt pending">${money(x.b)}</span><button class="btn sm" onclick="openPaymentModal({empId:'${x.e.id}'})">Pay</button></div>`).join('')||'<div class="empty">Everyone is settled 🎉</div>'}
+    </section>
+  </div>`;
+}
+function chartSVG(){
+  const labels=[];for(let i=5;i>=0;i--){const d=new Date(TODAY+'T00:00:00');d.setDate(1);d.setMonth(d.getMonth()-i);labels.push(d.toLocaleDateString('en-IN',{month:'short'})+(i===0?' (so far)':''))}
+  const mE=sum(activeEmps().map(e=>earnedBetween(e.id,MONTH_START))),mP=sum(payments.filter(p=>!p.voided&&p.date>=MONTH_START).map(p=>p.amount));
+  const E=[148200,161800,155400,172900,168300,mE],P=[145000,158000,160200,166500,171000,mP];
+  const W=900,H=240,L=52,B=30,T=10,max=Math.ceil(Math.max(...E,...P)/50000)*50000,y=v=>T+(H-T-B)*(1-v/max),bw=28,gw=(W-L)/6;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Monthly total versus monthly paid" style="display:block;font-size:12px">`;
+  for(let i=0;i<=4;i++){const v=max/4*i;s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f4"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="#9ca3af">₹${v/1000}k</text>`}
+  E.forEach((e,i)=>{const cx=L+gw*i+gw/2;s+=`<rect x="${cx-bw-2}" y="${y(e)}" width="${bw}" height="${y(0)-y(e)}" rx="6" fill="#5fae7c"><title>Monthly total ${money(e)}</title></rect><rect x="${cx+2}" y="${y(P[i])}" width="${bw}" height="${y(0)-y(P[i])}" rx="6" fill="#cde8d7"><title>Monthly paid ${money(P[i])}</title></rect><text x="${cx}" y="${H-8}" text-anchor="middle" fill="#6b7280">${labels[i]}</text>`});
+  return s+'</svg>';
+}
+
+/* =========================================================
+   EMPLOYEES
+   ========================================================= */
+function viewEmployees(){
+  return `
+  <div class="page-head">
+    <div><h1>Employees</h1><p class="sub">${activeEmps().length} active · ${employees.length-activeEmps().length} inactive</p></div>
+    <div class="head-actions"><button class="btn primary" onclick="openAddEmployee()">${ic('userplus')}Add employee</button></div>
+  </div>
+  <section class="card flat-m">
+    <div class="toolbar">
+      <div class="search">${ic('search',16)}<input class="input" placeholder="Search by name or phone" value="${esc(state.empQ)}" oninput="state.empQ=this.value;$('#emp-list').innerHTML=empListHTML()"></div>
+      <select class="input" onchange="state.empGroup=this.value;$('#emp-list').innerHTML=empListHTML()" aria-label="Filter by group">
+        <option value="all">All groups</option>${groups.map(g=>`<option value="${g.id}" ${state.empGroup===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}<option value="none" ${state.empGroup==='none'?'selected':''}>No group</option>
+      </select>
+      <div class="seg">${['active','inactive','all'].map(s=>`<button class="${state.empStatus===s?'on':''}" onclick="state.empStatus='${s}';route()">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>
+    </div>
+    <div id="emp-list">${empListHTML()}</div>
+  </section>`;
+}
+function empListHTML(){
+  const q=state.empQ.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  const list=employees.filter(e=>(state.empStatus==='all'||e.status===state.empStatus)
+    &&(state.empGroup==='all'||(state.empGroup==='none'?!e.groupId:e.groupId===state.empGroup))
+    &&(!q||e.name.toLowerCase().includes(q)||(qd&&e.phone.includes(qd))));
+  if(!list.length)return`<div class="empty">${ic('search',28)}<div class="strong" style="color:var(--text)">No employees match</div><div>Try a different name, phone or filter.</div></div>`;
+  return`<div class="table-wrap"><table class="table list-m"><thead><tr><th>Employee</th><th>Group</th><th>Rate / hr</th><th>OT rate / hr</th><th>Work hrs</th><th>Today</th><th class="r">Due</th></tr></thead><tbody>
+  ${list.map(e=>{const t=terms(e),a=getAtt(TODAY,e.id);return`<tr class="click" onclick="go('#/employees/${e.id}')">
+    <td class="c-main"><div class="person">${avatar(e.name)}<div style="min-width:0"><div class="nm">${esc(e.name)} ${e.status==='inactive'?'<span class="pill slate" style="height:20px;font-size:11px">Inactive</span>':''}</div><div class="meta">${fmtPhone(e.phone)}</div><div class="m-meta">${t.group?esc(t.group.name):'No group'} · ${money(t.rate)}/h · ${e.status==='active'?(a?.status==='present'?'Present today':'Absent today'):'Inactive'}</div></div></div></td>
+    <td>${groupChip(t.group)}</td>
+    <td class="num-t strong">${money(t.rate)}</td>
+    <td class="num-t">${money(t.otRate)}</td>
+    <td class="num-t">${t.work}h</td>
+    <td>${e.status==='inactive'?'<span class="muted">—</span>':statusPill(a?.status==='present'?'present':'absent')}</td>
+    <td class="r c-end">${balTag(balance(e.id))}</td></tr>`}).join('')}
+  </tbody></table></div>`;
+}
+
+function viewEmployee(id){
+  const e=empById(id);if(!e)return notFound('Employee');
+  if(state.epFor!==id){state.epFor=id;state.ep={from:'',to:'',min:'',max:'',page:1};state.calSel=TODAY;state.calOffset=0;state.profOpen=false}
+  const t=terms(e),b=balance(id),tone=dueTone(b),earned=earnedBetween(id),paid=paidTotal(id),f=state.ep;
+  const live=payments.filter(p=>p.empId===id&&!p.voided).sort((x,y)=>y.date.localeCompare(x.date)||y.id.localeCompare(x.id));
+  const dueLabel=tone==='over'?'Advance paid':'Due to pay';
+  return `
+  <a class="back" href="#/employees">${ic('back',16)}All employees</a>
+  <section class="card profile-card ${state.profOpen?'open':''}" id="prof">
+    <div class="profile">
+      <div class="prof-top" onclick="toggleProf()">
+        ${avatar(e.name,'lg')}
+        <div class="info">
+          <h1>${esc(e.name)} ${e.status==='active'?'<span class="pill green"><span class="dot"></span>Active</span>':'<span class="pill slate">Inactive</span>'}</h1>
+          <div class="small muted show-m">Personal details</div>
+          <div class="facts prof-more">
+            <span>${ic('phone',14)}${fmtPhone(e.phone)}</span>
+            ${e.email?`<span>${ic('mail',14)}${esc(e.email)}</span>`:''}
+            <span>${ic('idcard',14)}Aadhaar ${state.showAadhaar?fmtAadhaar(e.aadhaar):maskAadhaar(e.aadhaar)} ${e.aadhaar?`<button class="reveal" onclick="event.stopPropagation();state.showAadhaar=!state.showAadhaar;route()">${state.showAadhaar?'Hide':'Show'}</button>`:''}</span>
+            <span>${ic('calendar',14)}Joined ${niceDate(e.joined)}</span>
+            <span>${groupChip(t.group)}</span>
+          </div>
+        </div>
+        <button class="icon-btn prof-toggle" aria-expanded="${state.profOpen}" aria-label="Personal details">${ic('down',18)}</button>
+      </div>
+      <div class="head-actions prof-more">
+        <button class="btn" onclick="openEditEmployee('${id}')">${ic('edit',16)}Edit</button>
+        ${e.status==='active'?`<button class="btn danger-ghost" onclick="toggleActive('${id}')">${ic('ban',16)}Deactivate</button>`:`<button class="btn" onclick="toggleActive('${id}')">${ic('usercheck',16)}Reactivate</button>`}
+      </div>
+    </div>
+  </section>
+  <div class="sum3">
+    <div class="card kpi due-card t-${tone==='pending'?'amber':tone==='over'?'blue':'green'}">
+      <div class="k-top"><span class="k-label">${dueLabel}</span><span class="k-ic">${ic(tone==='pending'?'hourglass':tone==='over'?'trend':'check',17)}</span></div>
+      <div class="k-val">${tone==='settled'?'All settled':money(Math.abs(b))}</div>
+      <div class="k-foot due-foot"><span>${tone==='over'?'Paid ahead · adjusts against future work':`Earned ${money(earned)} − paid ${money(paid)}`}</span>${e.status==='active'?`<button class="btn sm primary" onclick="openPaymentModal({empId:'${id}'})">${ic('cash',14)}Pay now</button>`:''}</div>
+    </div>
+    ${kpi('Total paid',money(paid),`${live.length} payments${live[0]?' · last '+relDate(live[0].date):''}`,'wallet','brand')}
+    ${kpi('Wage terms',`${money(t.rate)}<span class="k-unit"> /h</span>`,`OT ${money(t.otRate)}/h · ${t.work}h a day · ${t.group?esc(t.group.name)+' group':'own terms'}`,'coins','slate')}
+  </div>
+  <div class="emp-grid">
+    <section class="card" id="cal-card">${calendarHTML(e)}</section>
+    <section class="card flat-m">
+      <div class="card-head"><div><h2>Payments</h2><p>${money(paid)} paid in total</p></div>${f.from||f.to||f.min||f.max?`<button class="btn sm ghost" onclick="epClear()">${ic('x',14)}Clear filters</button>`:''}</div>
+      <div class="filter-grid">
+        <div class="field"><label for="ep-from">From</label><input class="input" type="date" id="ep-from" max="${TODAY}" value="${f.from}" onchange="epSet('from',this.value)"></div>
+        <div class="field"><label for="ep-to">To</label><input class="input" type="date" id="ep-to" max="${TODAY}" value="${f.to}" onchange="epSet('to',this.value)"></div>
+        <div class="field"><label for="ep-min">Min amount</label><div class="input-group"><span class="pre">₹</span><input class="input" id="ep-min" inputmode="decimal" placeholder="0" value="${f.min}" oninput="epSet('min',this.value)"></div></div>
+        <div class="field"><label for="ep-max">Max amount</label><div class="input-group"><span class="pre">₹</span><input class="input" id="ep-max" inputmode="decimal" placeholder="Any" value="${f.max}" oninput="epSet('max',this.value)"></div></div>
+      </div>
+      <div id="ep-list">${empPayListHTML(id)}</div>
+    </section>
+  </div>`;
+}
+function toggleProf(){if(!isMobile())return;state.profOpen=!state.profOpen;$('#prof').classList.toggle('open',state.profOpen)}
+function epSet(k,v){state.ep[k]=v.trim();state.ep.page=1;$('#ep-list').innerHTML=empPayListHTML(state.epFor)}
+function epClear(){state.ep={from:'',to:'',min:'',max:'',page:1};route()}
+function epPage(d){state.ep.page+=d;$('#ep-list').innerHTML=empPayListHTML(state.epFor)}
+const EP_SIZE=5;
+function empPayListHTML(id){
+  const f=state.ep,all=payments.filter(p=>p.empId===id&&!p.voided).sort((x,y)=>y.date.localeCompare(x.date)||y.id.localeCompare(x.id));
+  const list=all.filter(p=>(!f.from||p.date>=f.from)&&(!f.to||p.date<=f.to)&&(f.min===''||p.amount>=+f.min)&&(f.max===''||p.amount<=+f.max));
+  if(!all.length)return`<div class="empty">${ic('wallet',28)}<div>No payments yet</div></div>`;
+  if(!list.length)return`<div class="empty">${ic('search',28)}<div>No payments match these filters</div><button class="btn sm" style="margin-top:10px" onclick="epClear()">Clear filters</button></div>`;
+  const pages=Math.ceil(list.length/EP_SIZE);f.page=Math.min(Math.max(1,f.page),pages);
+  const st=(f.page-1)*EP_SIZE,rows=list.slice(st,st+EP_SIZE),filtered=list.length!==all.length;
+  return`<div class="m-head"><span>Date</span><span>Amount</span></div><div class="table-wrap"><table class="table list-m"><thead><tr><th>Date</th><th>Type</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>
+  ${rows.map(p=>{const bt=p.batchId&&batches.find(x=>x.id===p.batchId);return`<tr class="click" onclick="openPaymentDetail('${p.id}')"><td class="c-main"><b>${niceDate(p.date)}</b><div class="m-meta">${bt?'Group · '+esc(groupById(bt.groupId).name):'Individual'}${p.note?' · '+esc(p.note):''}</div></td>
+  <td>${bt?`<span class="pill violet">Group · ${esc(groupById(bt.groupId).name)}</span>`:'<span class="pill brand">Individual</span>'}</td>
+  <td class="small">${esc(p.note)||'—'}</td>
+  <td class="r amt c-end">${money(p.amount)}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="tfoot-total"><span>Total ${filtered?`<span class="muted" style="font-weight:550">· ${list.length} of ${all.length} payments</span>`:`<span class="muted" style="font-weight:550">· ${all.length} payments</span>`}</span><span class="amt">${money(sum(list.map(p=>p.amount)))}</span></div>
+  ${pages>1?`<div class="pager"><span>${st+1}–${Math.min(st+EP_SIZE,list.length)} of ${list.length}</span><div class="pg"><button class="icon-btn bordered" onclick="epPage(-1)" ${f.page<=1?'disabled':''} aria-label="Previous page">${ic('left',16)}</button><span>Page ${f.page} of ${pages}</span><button class="icon-btn bordered" onclick="epPage(1)" ${f.page>=pages?'disabled':''} aria-label="Next page">${ic('right',16)}</button></div></div>`:''}`;
+}
+function calNav(d){state.calOffset+=d;$('#cal-card').innerHTML=calendarHTML(empById(state.epFor))}
+function selDay(ds){state.calSel=ds;$('#cal-card').innerHTML=calendarHTML(empById(state.epFor))}
+function calendarHTML(e){
+  const base=new Date(TODAY+'T00:00:00');base.setDate(1);base.setMonth(base.getMonth()+state.calOffset);
+  const y=base.getFullYear(),m=base.getMonth(),days=new Date(y,m+1,0).getDate(),off=(base.getDay()+6)%7;
+  const paidOn={};payments.filter(p=>p.empId===e.id&&!p.voided).forEach(p=>{paidOn[p.date]=(paidOn[p.date]||0)+p.amount});
+  let cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('');
+  for(let i=0;i<off;i++)cells+='<div class="d blank"></div>';
+  let p=0,a=0,otH=0,earn=0,paid=0;
+  for(let d=1;d<=days;d++){
+    const ds=iso(new Date(y,m,d)),r=getAtt(ds,e.id),pd=paidOn[ds],off2=ds>TODAY||ds<e.joined;
+    let cls=ds>TODAY?'future':ds<e.joined?'pre':r?r.status:'';
+    if(r){r.status==='present'?p++:a++;otH+=r.ot;earn+=r.earned}
+    if(pd)paid+=pd;
+    if(ds===TODAY)cls+=' today';
+    if(ds===state.calSel)cls+=' sel';
+    cells+=`<div class="d ${cls}" ${off2?'':`role="button" tabindex="0" onclick="selDay('${ds}')" onkeydown="if(event.key==='Enter')selDay('${ds}')"`} aria-label="${niceDate(ds)}"><span class="dn">${d}</span>${r?.ot?`<span class="ot">+${r.ot}h OT</span>`:''}${pd?`<span class="pd">${money(pd)} paid</span>`:''}</div>`;
+  }
+  return`<div class="card-head" style="padding:12px 16px">
+      <button class="icon-btn bordered" onclick="calNav(-1)" aria-label="Previous month">${ic('left',16)}</button>
+      <b>${base.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</b>
+      <button class="icon-btn bordered" onclick="calNav(1)" ${state.calOffset>=0?'disabled':''} aria-label="Next month">${ic('right',16)}</button>
+    </div>
+    <div class="card-body" style="padding:14px 16px 16px">
+      <div class="legend" style="margin-bottom:10px"><span><i style="background:#dcfce7"></i>Present</span><span><i style="background:#fee2e2"></i>Absent</span><span style="color:#6d28d9;font-weight:650">+h OT</span><span style="color:#0369a1;font-weight:650">₹ paid</span><span class="faint">Tap a day for details</span></div>
+      <div class="cal">${cells}</div>
+      ${dayDetailHTML(e,state.calSel)}
+      <div class="cal-sum"><span>Present <b>${p}</b> · Absent <b>${a}</b> · OT <b>${otH}h</b></span><span>Earned <b>${money(earn)}</b> · Paid <b>${money(paid)}</b></span></div>
+    </div>`;
+}
+function dayDetailHTML(e,ds){
+  if(!ds)return'';
+  const r=getAtt(ds,e.id),ps=payments.filter(p=>p.empId===e.id&&p.date===ds&&!p.voided),pd=sum(ps.map(p=>p.amount));
+  const st=r?statusPill(r.status):ds===TODAY?statusPill('absent'):'<span class="pill slate">No record</span>';
+  return`<div class="day-detail" aria-live="polite">
+    <div class="dd-h"><b>${new Date(ds+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})}</b>${st}</div>
+    <div class="dd-g"><div><span>Hours</span><b>${r&&r.status==='present'?hoursText(r):'—'}</b></div><div><span>Earned</span><b>${money(r?.earned||0)}</b></div><div><span>Paid</span><b style="color:${pd?'#0369a1':'inherit'}">${pd?money(pd):'—'}</b></div></div>
+    ${ps.length?`<div class="small muted" style="margin-top:8px">${ps.map(p=>esc(p.note||'Payment')+' · '+money(p.amount)).join('<br>')}</div>`:''}
+  </div>`;
+}
+function toggleActive(id){
+  const e=empById(id);
+  if(e.status==='active')confirmDialog({title:`Deactivate ${e.name}?`,icon:'ban',iconTone:'t-red',tone:'danger',confirmText:'Deactivate',
+    body:`<p class="muted" style="margin:0">They won't appear in attendance or group payouts. History and due (${dueText(balance(id))}) are kept. You can reactivate anytime.</p>`,
+    onConfirm(){e.status='inactive';route();toast(`${e.name} deactivated`)}});
+  else{e.status='active';route();toast(`${e.name} reactivated`)}
+}
+
+/* ---- Add / edit employee ---- */
+let linkTarget=null;
+function employeeForm(e={}){
+  const isNew=!e.id;
+  return`
+  <div class="field"><label for="f-phone">Phone number</label><div class="input-group"><span class="pre">+91</span><input class="input" id="f-phone" inputmode="numeric" maxlength="11" placeholder="98300 12345" value="${e.phone?e.phone.slice(3):''}" ${isNew?`oninput="checkPhone(this.value)"`:''}></div></div>
+  <div id="dup-banner"></div>
+  <div id="emp-rest">
+  <div id="personal" class="form-section">
+    <h4>${ic('users',15)}Personal details</h4>
+    <div class="form-grid">
+      <div class="field span2"><label for="f-name">Full name</label><input class="input" id="f-name" placeholder="e.g. Rahim Sheikh" value="${esc(e.name||'')}"></div>
+      <div class="field"><label for="f-email">Email <span class="opt">(optional)</span></label><input class="input" id="f-email" type="email" placeholder="name@gmail.com" value="${esc(e.email||'')}"></div>
+      <div class="field"><label for="f-aadhaar">Aadhaar number <span class="opt">(optional)</span></label><input class="input" id="f-aadhaar" inputmode="numeric" maxlength="14" placeholder="1234 5678 9012" value="${fmtAadhaar(e.aadhaar)}" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,12).replace(/(\\d{4})(?=\\d)/g,'$1 ')"></div>
+    </div>
+  </div>
+  <div class="form-section">
+    <h4>${ic('coins',15)}Group & wage terms</h4>
+    <div class="field"><label for="f-group">Group</label><select class="input" id="f-group" onchange="syncTermFields()"><option value="">No group — set own terms</option>${groups.map(x=>`<option value="${x.id}" ${e.groupId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="form-grid three" style="margin-top:14px" id="term-fields" data-rate="${e.rate??''}" data-ot="${e.otRate??''}" data-work="${e.work??''}">
+      <div class="field"><label for="f-rate"><span class="lk"></span>Rate / hr</label><div class="input-group"><span class="pre">₹</span><input class="input" id="f-rate" inputmode="decimal" placeholder="100" oninput="mirrorOT(this,'f-otrate')"></div></div>
+      <div class="field"><label for="f-otrate"><span class="lk"></span>Overtime rate / hr</label><div class="input-group"><span class="pre">₹</span><input class="input" id="f-otrate" inputmode="decimal" placeholder="Same as rate" oninput="this.dataset.touched=this.value.trim()?'1':''"></div></div>
+      <div class="field"><label for="f-work"><span class="lk"></span>Work hours / day</label><div class="input-group"><input class="input" id="f-work" inputmode="decimal"><span class="post">h</span></div></div>
+    </div>
+  </div>
+  ${isNew?`<div class="form-section"><div class="form-grid"><div class="field"><label for="f-joined">Joining date</label><input class="input" id="f-joined" type="date" max="${TODAY}" value="${TODAY}"></div></div></div>`:''}
+  </div>`;
+}
+function syncTermFields(){
+  const g=groupById($('#f-group').value),box=$('#term-fields'),r=$('#f-rate'),o=$('#f-otrate'),w=$('#f-work');
+  if(g){r.value=g.rate;o.value=g.otRate??g.rate;w.value=g.work}
+  else{r.value=box.dataset.rate;o.value=box.dataset.ot||box.dataset.rate;w.value=box.dataset.work||8;o.dataset.touched=box.dataset.ot&&box.dataset.ot!==box.dataset.rate?'1':''}
+  [r,o,w].forEach(i=>{i.disabled=!!g;i.classList.remove('err')});
+  box.querySelectorAll('.lk').forEach(s=>s.innerHTML=g?ic('lock',13):'');
+}
+function mirrorOT(el,oid){const o=$('#'+oid);if(o&&!o.dataset.touched)o.value=el.value}
+function setRestDisabled(on){
+  const r=$('#emp-rest');r.classList.toggle('is-dis',on);
+  r.querySelectorAll('input,select').forEach(i=>i.disabled=on);
+  if(!on){const g=!!$('#f-group').value;['f-rate','f-otrate','f-work'].forEach(i=>$('#'+i).disabled=g)}
+  $('#emp-save').disabled=on;
+}
+function checkPhone(v){
+  const p=normPhone(v),box=$('#dup-banner'),pers=$('#personal'),btn=$('#emp-save');linkTarget=null;
+  pers.style.display='';btn.innerHTML=ic('userplus',16)+'Add employee';box.innerHTML='';setRestDisabled(false);
+  if(!p)return;
+  const mine=employees.find(x=>x.phone===p);
+  if(mine){setRestDisabled(true);box.innerHTML=`<div class="banner warn" style="margin-top:14px">${ic('alert',18)}<div><b>${esc(mine.name)} is already your employee</b>Nothing to add. <a href="#/employees/${mine.id}" style="text-decoration:underline">Open their profile</a></div></div>`;return}
+  const d=DIRECTORY.find(x=>x.phone===p);
+  if(d){linkTarget=d;pers.style.display='none';btn.innerHTML=ic('link',16)+'Link employee';
+    box.innerHTML=`<div class="form-section"><h4>${ic('link',15)}Existing person found</h4><div class="person-card">${avatar(d.name)}<div style="flex:1;min-width:0"><b>${esc(d.name)}</b><div class="small muted">${fmtPhone(d.phone)} · ${esc(d.email)} · Aadhaar ${maskAadhaar(d.aadhaar)}</div></div><span class="pill brand">Will be linked</span></div></div>`}
+}
+function openAddEmployee(){
+  linkTarget=null;
+  openModal({title:'Add employee',size:'lg',body:employeeForm(),
+    foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="emp-save" onclick="saveEmployee()">${ic('userplus',16)}Add employee</button>`});
+  syncTermFields();setTimeout(()=>{if(!isMobile())$('#f-phone')?.focus()},60);
+}
+function openEditEmployee(id){
+  const e=empById(id);
+  openModal({title:'Edit employee',sub:esc(e.name),size:'lg',body:employeeForm(e),foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="emp-save" onclick="saveEmployee('${id}')">${ic('check',16)}Save changes</button>`});
+  syncTermFields();
+}
+const numOrNull=id=>{const v=$('#'+id).value.trim();return v===''?null:+v};
+function saveEmployee(id){
+  const phone=normPhone($('#f-phone').value),link=!id&&linkTarget;let ok=true;
+  const name=link?link.name:$('#f-name').value.trim(),aad=link?link.aadhaar:$('#f-aadhaar').value.replace(/\D/g,'');
+  $('#f-phone').classList.toggle('err',!phone);if(!phone)ok=false;
+  if(!link){$('#f-name').classList.toggle('err',!name);if(!name)ok=false;$('#f-aadhaar').classList.toggle('err',aad.length>0&&aad.length!==12);if(aad&&aad.length!==12)ok=false}
+  if(phone&&employees.some(x=>x.phone===phone&&x.id!==id))ok=false;
+  const groupId=$('#f-group').value||null;let rate=null,otRate=null,work=null;
+  if(!groupId){rate=numOrNull('f-rate');otRate=numOrNull('f-otrate');work=numOrNull('f-work');
+    $('#f-rate').classList.toggle('err',!rate);$('#f-work').classList.toggle('err',!work);if(!rate||!work)ok=false}
+  if(!ok){toast('Please fix the highlighted fields');return}
+  const email=link?link.email:$('#f-email').value.trim().toLowerCase();
+  if(id){const e=empById(id),old=e.groupId;Object.assign(e,{phone,name,email,aadhaar:aad,groupId,rate,otRate,work});
+    if(old!==groupId){if(old)groupById(old).history.push({date:TODAY,kind:'members',title:`${name} removed`});if(groupId)groupById(groupId).history.push({date:TODAY,kind:'members',title:`${name} added`})}
+    closeModal();route();toast('Employee updated','New terms apply from the next attendance. Past days are unchanged.');return}
+  const e={id:'e'+(employees.length+1),name,phone,email,aadhaar:aad,groupId,rate,otRate,work,joined:$('#f-joined').value||TODAY,status:'active'};
+  employees.push(e);if(groupId)groupById(groupId).history.push({date:TODAY,kind:'members',title:`${name} added`});
+  closeModal();go('#/employees/'+e.id);toast(link?`${name} linked to your business`:`${name} added`);
+}
+
+/* =========================================================
+   GROUPS
+   ========================================================= */
+function groupAgg(g){
+  const m=members(g.id),bals=m.map(e=>balance(e.id));
+  return{m,count:m.length,pending:sum(bals.filter(b=>b>0)),over:-sum(bals.filter(b=>b<0)),
+    monthPaid:sum(m.map(e=>paidTotal(e.id,MONTH_START))),allPaid:sum(m.map(e=>paidTotal(e.id)))}
+}
+function viewGroups(){
+  const ungrouped=activeEmps().filter(e=>!e.groupId);
+  return`
+  <div class="page-head">
+    <div><h1>Groups</h1><p class="sub">Members get the group's wage terms. A person can be in one group at most.</p></div>
+    <div class="head-actions"><button class="btn primary" onclick="openCreateGroup()">${ic('plus')}Create group</button></div>
+  </div>
+  ${ungrouped.length?`<div class="banner info" style="margin-bottom:16px">${ic('info',18)}<div><b>${ungrouped.length} employees aren't in any group</b>${ungrouped.map(e=>esc(e.name)).join(', ')}</div></div>`:''}
+  <div class="group-grid">
+    ${groups.map(g=>{const a=groupAgg(g);return`<article class="card gcard" onclick="go('#/groups/${g.id}')" tabindex="0" onkeydown="if(event.key==='Enter')go('#/groups/${g.id}')">
+      <div class="gtop" style="background:${g.color}"></div>
+      <div class="gbody">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div><h3>${esc(g.name)}</h3><div class="small muted">${a.count} members · created ${shortDate(g.created)}</div></div>
+          <div class="stack">${a.m.slice(0,4).map(e=>avatar(e.name,'sm')).join('')}${a.count>4?`<div class="avatar sm" style="background:#f3f4f6;color:#4b5563">+${a.count-4}</div>`:''}</div>
+        </div>
+        <div class="gstats"><div><b>${money(g.rate)}</b><span>rate / hr</span></div><div><b>${money(g.otRate??g.rate)}</b><span>OT / hr</span></div><div><b>${g.work}h</b><span>work / day</span></div></div>
+      </div>
+      <div class="gfoot"><span class="small muted">Due</span>${a.pending?`<span class="amt pending">${money(a.pending)}</span>`:'<span class="amt settled">All settled</span>'}</div>
+    </article>`}).join('')}
+    <button class="card gcard new" onclick="openCreateGroup()">${ic('plus',28)}<b style="margin-top:8px">New group</b><span class="small">e.g. Masons, Helpers, Night shift</span></button>
+  </div>`;
+}
+const COLORS=['#0ea5e9','#8b5cf6','#f59e0b','#e11d48','#10b981','#6366f1','#f97316','#64748b'];
+let newGroupColor=COLORS[0];
+const memberPickHTML=gid=>activeEmps().filter(e=>e.groupId!==gid).sort((a,b)=>(!!a.groupId)-(!!b.groupId)).map(e=>{const g=groupById(e.groupId);
+  return`<label class="${g?'dis':''}"><input type="checkbox" class="cb" value="${e.id}" ${g?'disabled':''}>${avatar(e.name,'sm')}<span style="flex:1"><b>${esc(e.name)}</b><span class="small muted" style="display:block">${g?`Already in ${esc(g.name)} — remove there first`:'No group'}</span></span></label>`}).join('');
+function openCreateGroup(){
+  newGroupColor=COLORS[groups.length%COLORS.length];
+  openModal({title:'Create group',size:'lg',body:`
+    <div class="form-grid">
+      <div class="field"><label for="g-name">Group name</label><input class="input" id="g-name" placeholder="e.g. Night shift"></div>
+      <div class="field"><label>Colour</label><div class="swatches" id="g-sw">${COLORS.map(c=>`<button type="button" class="swatch ${c===newGroupColor?'on':''}" style="background:${c}" aria-label="Colour ${c}" onclick="newGroupColor='${c}';document.querySelectorAll('#g-sw .swatch').forEach(s=>s.classList.remove('on'));this.classList.add('on')"></button>`).join('')}</div></div>
+    </div>
+    <div class="form-section"><h4>${ic('coins',15)}Wage terms</h4>
+      <div class="form-grid three">
+        <div class="field"><label for="g-rate">Rate / hr</label><div class="input-group"><span class="pre">₹</span><input class="input" id="g-rate" inputmode="decimal" placeholder="100" oninput="mirrorOT(this,'g-ot')"></div></div>
+        <div class="field"><label for="g-ot">Overtime rate / hr</label><div class="input-group"><span class="pre">₹</span><input class="input" id="g-ot" inputmode="decimal" placeholder="Same as rate" oninput="this.dataset.touched=this.value.trim()?'1':''"></div></div>
+        <div class="field"><label for="g-work">Work hours / day</label><div class="input-group"><input class="input" id="g-work" inputmode="decimal" value="8"><span class="post">h</span></div></div>
+      </div></div>
+    <div class="form-section"><h4>${ic('users',15)}Members</h4><div class="member-pick">${memberPickHTML(null)}</div></div>`,
+    foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="createGroup()">${ic('plus',16)}Create group</button>`});
+  setTimeout(()=>{if(!isMobile())$('#g-name')?.focus()},60);
+}
+function createGroup(){
+  const name=$('#g-name').value.trim(),rate=+$('#g-rate').value,ot=$('#g-ot').value.trim(),work=+$('#g-work').value;
+  $('#g-name').classList.toggle('err',!name);$('#g-rate').classList.toggle('err',!rate);$('#g-work').classList.toggle('err',!work);
+  if(!name||!rate||!work){toast('Name, rate and work hours are required');return}
+  const otRate=ot===''?null:+ot;
+  const g={id:'g'+Date.now(),name,rate,otRate,work,color:newGroupColor,created:TODAY,history:[{date:TODAY,kind:'created',title:'Group created',changes:[{f:'Rate',to:money(rate)+'/h'},{f:'OT rate',to:otRate?money(otRate)+'/h':'same as rate'},{f:'Work hours',to:work+'h'}]}]};
+  const picked=[...document.querySelectorAll('.member-pick input:checked')].map(i=>empById(i.value));
+  picked.forEach(e=>{e.groupId=g.id;e.rate=e.otRate=e.work=null});
+  if(picked.length)g.history.push({date:TODAY,kind:'members',title:`${picked.length} member${picked.length>1?'s':''} added`,note:picked.map(e=>e.name).join(', ')});
+  groups.push(g);closeModal();go('#/groups/'+g.id);toast(`Group “${name}” created`);
+}
+function viewGroup(id){
+  const g=groupById(id);if(!g)return notFound('Group');
+  const a=groupAgg(g),hist=[...g.history].sort((x,y)=>y.date.localeCompare(x.date));
+  const gBatches=batches.filter(b=>b.groupId===id).sort((x,y)=>y.date.localeCompare(x.date));
+  return`
+  <a class="back" href="#/groups">${ic('back',16)}All groups</a>
+  <div class="page-head">
+    <div style="display:flex;gap:14px;align-items:center"><div style="width:48px;height:48px;border-radius:14px;background:${g.color};display:grid;place-items:center;color:#fff;flex:none">${ic('layers',22)}</div>
+      <div><h1>${esc(g.name)}</h1><p class="sub" style="margin-top:2px">${a.count} members · created ${niceDate(g.created)}</p></div></div>
+    <div class="head-actions"><button class="btn" onclick="openAddMembers('${id}')">${ic('userplus',16)}Add members</button><button class="btn primary" onclick="openPaymentModal({groupId:'${id}'})">${ic('cash',16)}Pay group</button></div>
+  </div>
+  <div class="kpis c4">
+    ${kpi('Members',a.count,`${money(g.rate)}/h · OT ${money(g.otRate??g.rate)}/h`,'users','slate')}
+    ${kpi('Total paid',money(a.allPaid),'All time','wallet','brand')}
+    ${kpi('Paid this month',money(a.monthPaid),new Date(TODAY+'T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}),'coins','violet')}
+    ${kpi('Total pending',money(a.pending),a.over?`${money(a.over)} overpaid`:'No advances','hourglass','amber')}
+  </div>
+  <div class="grid-side">
+    <div class="stack-v">
+      <section class="card">
+        <div class="card-head"><div><h2>Default wage terms</h2><p>Applied to every member</p></div></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="field"><label for="gd-rate">Rate / hr</label><div class="input-group"><span class="pre">₹</span><input class="input" id="gd-rate" inputmode="decimal" value="${g.rate}" oninput="mirrorOT(this,'gd-ot')"></div></div>
+            <div class="field"><label for="gd-ot">Overtime rate / hr</label><div class="input-group"><span class="pre">₹</span><input class="input" id="gd-ot" inputmode="decimal" value="${g.otRate??g.rate}" data-touched="${g.otRate!=null?'1':''}" placeholder="Same as rate" oninput="this.dataset.touched=this.value.trim()?'1':''"></div></div>
+            <div class="field span2"><label for="gd-work">Work hours / day</label><div class="input-group"><input class="input" id="gd-work" inputmode="decimal" value="${g.work}"><span class="post">h</span></div></div>
+          </div>
+          <button class="btn primary block" style="margin-top:16px" onclick="saveGroupDefaults('${id}')">${ic('check',16)}Save terms</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h2>Settings history</h2><p>Every change to this group</p></div>${ic('history',18)}</div>
+        <ul class="timeline">${hist.map(h=>`<li><span class="tdot ${h.kind}"></span><div class="tt">${esc(h.title)}</div><div class="tm">${niceDate(h.date)} · by you</div>
+          ${h.changes?`<div class="diff">${h.changes.map(c=>`<span>${c.f}: ${c.from?`<s>${c.from}</s> → `:''}<b>${c.to}</b></span>`).join('')}</div>`:''}${h.note?`<div class="tm" style="margin-top:4px">${esc(h.note)}</div>`:''}</li>`).join('')}</ul>
+      </section>
+    </div>
+    <div class="stack-v">
+      <section class="card">
+        <div class="card-head"><div><h2>Members</h2></div><span class="pill slate">${a.count}</span></div>
+        ${a.count?`<div class="table-wrap"><table class="table list-m"><thead><tr><th>Employee</th><th>Rate / hr</th><th>Payment</th><th class="r">Action</th></tr></thead><tbody>
+        ${a.m.map(e=>`<tr class="click" onclick="go('#/employees/${e.id}')">
+          <td class="c-main"><div class="person">${avatar(e.name,'sm')}<div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="m-meta">${money(g.rate)}/h · ${balTag(balance(e.id))}</div></div></div></td>
+          <td class="num-t">${money(g.rate)}</td>
+          <td>${balTag(balance(e.id))}</td>
+          <td class="r c-end"><button class="btn sm danger-ghost" onclick="event.stopPropagation();removeMember('${id}','${e.id}')">Remove</button></td></tr>`).join('')}
+        </tbody></table></div>`:`<div class="empty">${ic('users',28)}<div>No members yet</div><button class="btn sm" style="margin-top:10px" onclick="openAddMembers('${id}')">Add members</button></div>`}
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h2>Group payouts</h2><p>Payments made to the whole group at once</p></div></div>
+        ${gBatches.length?gBatches.map(b=>{const ps=payments.filter(p=>p.batchId===b.id&&!p.voided);return`<div class="list-row click" onclick="openBatchDetail('${b.id}')"><div class="avatar sm" style="background:var(--violet-50);color:var(--violet)">${ic('cash',14)}</div><div class="grow"><b>${niceDate(b.date)}</b><div class="small muted">${ps.length} employees · ${esc(b.note)}</div></div><span class="amt">${money(sum(ps.map(p=>p.amount)))}</span></div>`}).join(''):`<div class="empty" style="padding:28px">No group payouts yet</div>`}
+      </section>
+    </div>
+  </div>`;
+}
+function saveGroupDefaults(id){
+  const g=groupById(id),otv=$('#gd-ot').value.trim();
+  const rt=+$('#gd-rate').value,nv={rate:rt,otRate:otv===''||(g.otRate==null&&+otv===rt)?null:+otv,work:+$('#gd-work').value};
+  if(!nv.rate||!nv.work){toast('Rate and work hours are required');return}
+  const L={rate:['Rate',v=>money(v)+'/h'],otRate:['OT rate',v=>v==null?'same as rate':money(v)+'/h'],work:['Work hours',v=>v+'h']};
+  const changes=Object.keys(nv).filter(k=>nv[k]!==g[k]).map(k=>({f:L[k][0],from:L[k][1](g[k]),to:L[k][1](nv[k])}));
+  if(!changes.length){toast('No changes to save');return}
+  confirmDialog({title:'Update group terms?',confirmText:'Save changes',icon:'settings',
+    body:`<div class="diff" style="margin-bottom:12px">${changes.map(c=>`<span>${c.f}: <s>${c.from}</s> → <b>${c.to}</b></span>`).join('')}</div>
+    <p style="margin:0 0 10px">All <b>${members(id).length} members</b> get the new terms from their next attendance.</p>
+    <div class="banner lock">${ic('lock',16)}<div>Past attendance keeps the rate it was saved with.</div></div>`,
+    onConfirm(){Object.assign(g,nv);g.history.push({date:TODAY,kind:'update',title:'Wage defaults updated',changes});route();toast(`${g.name} terms updated`,'Recorded in settings history.')}});
+}
+function removeMember(gid,eid){
+  const g=groupById(gid),e=empById(eid),t=terms(e);
+  confirmDialog({title:`Remove ${e.name} from ${g.name}?`,icon:'userx',iconTone:'t-red',tone:'danger',confirmText:'Remove',
+    body:`<p class="muted" style="margin:0">They'll stay your employee with no group. Their current terms (${money(t.rate)}/h, OT ${money(t.otRate)}/h, ${t.work}h) are kept as their own.</p>`,
+    onConfirm(){e.rate=t.rate;e.otRate=t.otRate;e.work=t.work;e.groupId=null;g.history.push({date:TODAY,kind:'members',title:`${e.name} removed`});route();toast(`${e.name} removed from ${g.name}`)}});
+}
+function openAddMembers(gid){
+  const g=groupById(gid);
+  openModal({title:`Add members to ${esc(g.name)}`,sub:`They'll be paid ${money(g.rate)}/h · OT ${money(g.otRate??g.rate)}/h · ${g.work}h a day.`,
+    body:`<div class="member-pick">${memberPickHTML(gid)||'<div class="empty">No employees available.</div>'}</div>`,
+    foot:`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="addMembers('${gid}')">${ic('userplus',16)}Add selected</button>`});
+}
+function addMembers(gid){
+  const g=groupById(gid),picked=[...document.querySelectorAll('.member-pick input:checked')].map(i=>empById(i.value));
+  if(!picked.length){toast('Select at least one employee');return}
+  picked.forEach(e=>{e.groupId=gid;e.rate=e.otRate=e.work=null});
+  g.history.push({date:TODAY,kind:'members',title:`${picked.length} member${picked.length>1?'s':''} added`,note:picked.map(e=>e.name).join(', ')});
+  closeModal();route();toast(`${picked.length} added to ${g.name}`);
+}
+function openBatchDetail(bid){
+  const b=batches.find(x=>x.id===bid),g=groupById(b.groupId),ps=payments.filter(p=>p.batchId===bid);
+  openModal({title:`${esc(g.name)} — group payout`,sub:`${niceDate(b.date)} · Cash · ${esc(b.note)}`,
+    body:`<div class="c-list" style="margin-top:0">${ps.map(p=>{const e=empById(p.empId);return`<div class="list-row">${avatar(e.name,'sm')}<div class="grow"><b>${esc(e.name)}</b></div><span class="amt">${money(p.amount)}</span></div>`}).join('')}</div>
+    <dl class="summary"><div class="total"><span>Total paid</span><b>${money(sum(ps.filter(p=>!p.voided).map(p=>p.amount)))}</b></div></dl>`,
+    foot:`<button class="btn" onclick="closeModal()">Close</button>`});
+}
+
+/* =========================================================
+   ATTENDANCE — tick who is present, adjust hours, save once
+   ========================================================= */
+const roster=d=>employees.filter(e=>e.status==='active'&&e.joined<=d);
+const isEditable=e=>state.attDate===TODAY&&(!getAtt(TODAY,e.id)||state.editing.has(e.id));
+function draftFor(e){
+  if(!state.drafts[e.id]){const r=getAtt(TODAY,e.id),t=terms(e);
+    state.drafts[e.id]=r&&r.status==='present'?{sel:true,reg:r.reg,ot:r.ot}:{sel:false,reg:t.work,ot:0}}
+  return state.drafts[e.id];
+}
+function attCounts(){
+  const d=state.attDate,r=roster(d),c={total:r.length,present:0,absent:0,wages:0,ot:0};
+  r.forEach(e=>{const a=getAtt(d,e.id);if(a?.status==='present'){c.present++;c.wages+=a.earned;c.ot+=a.ot}});c.absent=c.total-c.present;return c;
+}
+const isPresent=e=>getAtt(state.attDate,e.id)?.status==='present';
+function attSumHTML(){const c=attCounts();return`<b>${c.present}</b> present · <b>${c.absent}</b> absent`}
+function viewAttendance(){
+  const d=state.attDate,isToday=d===TODAY;
+  return`
+  <div class="page-head att-head">
+    <div style="min-width:0"><h1>Attendance</h1><p class="sub hide-m">${isToday?'Tick everyone who is present — hours are prefilled. Everyone else is absent.':'Viewing a past day — read only.'}</p><div class="att-sum show-m" id="att-sum-m">${attSumHTML()}</div></div>
+    <div class="date-bar">
+      <button class="icon-btn bordered" onclick="setAttDate(addDays(state.attDate,-1))" aria-label="Previous day">${ic('left',16)}</button>
+      <input class="input" type="date" value="${d}" max="${TODAY}" onchange="setAttDate(this.value)" aria-label="Attendance date">
+      <button class="icon-btn bordered" onclick="setAttDate(addDays(state.attDate,1))" ${isToday?'disabled':''} aria-label="Next day">${ic('right',16)}</button>
+      ${isToday?'<span class="pill green hide-m"><span class="dot"></span>Today · editable</span>':`<button class="btn sm" onclick="setAttDate(TODAY)">Today</button>`}
+    </div>
+  </div>
+  ${isToday?'':`<div class="banner lock" style="margin-bottom:16px">${ic('lock',18)}<div><b>${longDate(d)} is locked</b>Only today's attendance can be marked or edited.</div></div>`}
+  <div id="att-kpis">${attKpisHTML()}</div>
+  <section class="card flat-m">
+    <div class="toolbar att-tools">
+      <div class="search">${ic('search',16)}<input class="input" placeholder="Search employee…" value="${esc(state.attQ)}" oninput="state.attQ=this.value;renderAttList()"></div>
+      <select class="input" onchange="state.attGroup=this.value;renderAttList()" aria-label="Filter by group"><option value="all">All groups</option>${groups.map(g=>`<option value="${g.id}" ${state.attGroup===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}<option value="none" ${state.attGroup==='none'?'selected':''}>No group</option></select>
+      <div class="chips" id="att-chips" style="width:100%"></div>
+    </div>
+    ${isToday?'<div class="att-bar" id="att-bar"></div>':''}
+    <div class="att-row att-th"><div class="ar-c"></div><div class="ar-p">Name</div><div class="ar-h">Hours</div><div class="ar-e">Earned</div><div class="ar-a"></div></div>
+    <div id="att-list"></div>
+  </section>`;
+}
+function attKpisHTML(){
+  const c=attCounts(),isToday=state.attDate===TODAY,f=state.attFilter;
+  const k=(key,label,val,foot,icon,tone)=>kpi(label,val,foot,icon,tone,`click ${f===key?'sel':''}`,`role="button" onclick="state.attFilter='${f===key?'all':key}';refreshAtt()"`);
+  return`<div class="kpis c4 hide-m">
+    ${kpi('Total employees',c.total,isToday?'Active today':'On roster that day','users','slate')}
+    ${k('present','Present',c.present,c.total?Math.round(c.present/c.total*100)+'% of workforce':'—','usercheck','green')}
+    ${k('absent','Absent',c.absent,isToday?'Everyone not marked present':'Not present that day','userx','red')}
+    ${kpi('Wages for the day',money(c.wages),c.ot?`${c.ot}h overtime included`:'No overtime','coins','brand')}
+  </div>`;
+}
+function setAttDate(v){if(!v)return;if(v>TODAY)v=TODAY;state.attDate=v;state.drafts={};state.editing.clear();state.attFilter='all';route()}
+function refreshAtt(){if(!$('#att-kpis'))return;$('#att-kpis').innerHTML=attKpisHTML();const m=$('#att-sum-m');if(m)m.innerHTML=attSumHTML();renderAttList();renderNav('attendance')}
+function filteredRoster(){
+  const q=state.attQ.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  return roster(state.attDate).filter(e=>(!q||e.name.toLowerCase().includes(q)||(qd&&e.phone.includes(qd)))&&(state.attGroup==='all'||(state.attGroup==='none'?!e.groupId:e.groupId===state.attGroup)));
+}
+const isLocked=e=>!!getAtt(state.attDate,e.id)&&!state.editing.has(e.id);
+function visibleRows(){return filteredRoster().filter(e=>state.attFilter==='all'||(state.attFilter==='present')===isPresent(e)).sort((a,b)=>isLocked(a)-isLocked(b))}
+function renderAttList(){
+  const base=filteredRoster(),cnt={all:base.length,present:0,absent:0};
+  base.forEach(e=>{cnt[isPresent(e)?'present':'absent']++});
+  const ch=$('#att-chips');if(ch)ch.innerHTML=[['all','All'],['present','Present'],['absent','Absent']].map(([k,l])=>`<button class="chip ${state.attFilter===k?'on':''}" onclick="state.attFilter='${k}';refreshAtt()">${l}<span class="n">${cnt[k]}</span></button>`).join('');
+  const list=visibleRows(),el=$('#att-list');if(!el)return;
+  el.innerHTML=list.length?list.map(attRowHTML).join(''):`<div class="empty">${ic('search',28)}<div>No employees here.</div></div>`;
+  renderAttBar();
+}
+function renderAttBar(){
+  const bar=$('#att-bar');if(!bar)return;
+  const ed=roster(TODAY).filter(isEditable),sel=ed.filter(e=>draftFor(e).sel),vis=visibleRows().filter(isEditable);
+  const total=sum(sel.map(e=>{const d=draftFor(e);return dayEarn(d.reg,d.ot,terms(e))}));
+  const allOn=vis.length&&vis.every(e=>draftFor(e).sel),can=sel.length||state.editing.size;
+  bar.innerHTML=`<label class="check"><input type="checkbox" class="cb" ${allOn?'checked':''} ${vis.length?'':'disabled'} onchange="selectAll(this.checked)" aria-label="Select all"><span class="hide-m">Select all</span></label>
+    <div class="info">${sel.length?`<b>${sel.length} present</b> · ${money(total)}`:(ed.length?'Tick who is present':'Today is saved 🎉')}</div>
+    <button class="btn primary sm" onclick="confirmAttendance()" ${can?'':'disabled'}>${ic('check',15)}Make present${sel.length?` (${sel.length})`:''}</button>`;
+}
+function selectAll(on){visibleRows().filter(isEditable).forEach(e=>{draftFor(e).sel=on});renderAttList()}
+function attRowHTML(e){
+  const d=state.attDate,isToday=d===TODAY,rec=getAtt(d,e.id),t=terms(e);
+  const person=`<div class="ar-p person">${avatar(e.name)}<div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="meta">${t.group?esc(t.group.name):'No group'} · ${money(t.rate)}/h</div></div></div>`;
+  if(isEditable(e)){
+    const dr=draftFor(e);
+    return`<div class="att-row edit ${dr.sel?'on':''}" id="ar-${e.id}" onclick="rowClick(event,'${e.id}')">
+      <div class="ar-c"><input type="checkbox" class="cb" ${dr.sel?'checked':''} aria-label="${esc(e.name)} present" onclick="event.stopPropagation();toggleSel('${e.id}')"></div>
+      ${person}
+      <div class="ar-h">${dr.sel?`<div class="hours">
+        <div class="hnum"><label>Regular</label><div class="stepper"><button onclick="stepH('${e.id}','reg',-1)" aria-label="Less hours">−</button><input class="input" id="h-reg-${e.id}" inputmode="decimal" value="${dr.reg}" oninput="setH('${e.id}','reg',this.value)"><button onclick="stepH('${e.id}','reg',1)" aria-label="More hours">+</button></div></div>
+        <div class="hnum ot"><label>Overtime</label><div class="stepper"><button onclick="stepH('${e.id}','ot',-1)" aria-label="Less overtime">−</button><input class="input" id="h-ot-${e.id}" inputmode="decimal" value="${dr.ot}" oninput="setH('${e.id}','ot',this.value)"><button onclick="stepH('${e.id}','ot',1)" aria-label="More overtime">+</button></div></div>
+      </div>`:`<span class="no-hours">${rec?'Will be saved as absent':'Absent'}</span>`}</div>
+      <div class="ar-e"><div class="earn" id="earn-${e.id}">${money(dr.sel?dayEarn(dr.reg,dr.ot,t):0)}</div></div>
+      <div class="ar-a">${rec?`<button class="btn sm" onclick="event.stopPropagation();cancelEdit('${e.id}')">${ic('x',14)}Cancel</button>`:''}</div>
+    </div>`;
+  }
+  if(!rec)return`<div class="att-row" id="ar-${e.id}"><div class="ar-c"></div>${person}<div class="ar-h"><span class="no-hours">Nothing recorded</span></div><div class="ar-e"><div class="earn">${money(0)}</div></div><div class="ar-a"></div></div>`;
+  return`<div class="att-row" id="ar-${e.id}">
+    <div class="ar-c"><span class="st-ic ${rec.status}">${ic(rec.status==='present'?'check':'x',13)}</span></div>
+    ${person}
+    <div class="ar-h"><span class="ro-hours">${statusPill(rec.status)}${rec.status==='present'?`<b class="num-t">${rec.reg}h</b>${rec.ot?`<span class="pill violet">+${rec.ot}h OT</span>`:''}`:''}</span></div>
+    <div class="ar-e"><div class="earn">${money(rec.earned)}</div></div>
+    <div class="ar-a">${isToday?`<button class="btn sm" onclick="startEdit('${e.id}')">${ic('edit',14)}Edit</button>`:''}</div>
+  </div>`;
+}
+function rowClick(ev,id){if(ev.target.closest('input,button,.hours'))return;toggleSel(id)}
+function rerenderRow(id){const el=$('#ar-'+id);if(el)el.outerHTML=attRowHTML(empById(id));renderAttBar()}
+function toggleSel(id){const dr=draftFor(empById(id));dr.sel=!dr.sel;rerenderRow(id)}
+function setH(id,k,v){const dr=draftFor(empById(id));let n=parseFloat(v);if(isNaN(n)||n<0)n=0;if(n>24)n=24;dr[k]=n;updateEarn(id)}
+function stepH(id,k,delta){const dr=draftFor(empById(id));dr[k]=Math.max(0,Math.min(24,(+dr[k]||0)+delta));const inp=$(`#h-${k}-${id}`);if(inp)inp.value=dr[k];updateEarn(id)}
+function updateEarn(id){const e=empById(id),dr=draftFor(e),el=$('#earn-'+id);if(el)el.textContent=money(dayEarn(dr.reg,dr.ot,terms(e)));renderAttBar()}
+function startEdit(id){state.editing.add(id);delete state.drafts[id];rerenderRow(id)}
+function cancelEdit(id){state.editing.delete(id);delete state.drafts[id];rerenderRow(id)}
+function confirmAttendance(){
+  const ed=roster(TODAY).filter(isEditable),sel=ed.filter(e=>draftFor(e).sel),toAbsent=ed.filter(e=>state.editing.has(e.id)&&!draftFor(e).sel);
+  const bad=sel.find(e=>{const d=draftFor(e);return d.reg+d.ot>24||d.reg+d.ot===0});
+  if(bad){toast(`Check hours for ${bad.name}`,'Total must be between 1 and 24 hours');return}
+  if(!sel.length&&!toAbsent.length){cancelAllEdits();return}
+  const total=sum(sel.map(e=>{const d=draftFor(e);return dayEarn(d.reg,d.ot,terms(e))}));
+  const otH=sum(sel.map(e=>draftFor(e).ot));
+  confirmDialog({title:'Make present?',confirmText:'Confirm',icon:'usercheck',iconTone:'t-green',
+    body:`<p style="margin:0" class="muted">${longDate(TODAY)}</p>
+    ${sel.length?`<div class="c-list">${sel.map(e=>{const d=draftFor(e),t=terms(e);return`<div class="list-row">${avatar(e.name,'sm')}<div class="grow"><b>${esc(e.name)}</b><div class="small muted">${d.reg}h × ${money(t.rate)}${d.ot?` + ${d.ot}h OT × ${money(t.otRate)}`:''}</div></div><span class="amt">${money(dayEarn(d.reg,d.ot,t))}</span></div>`}).join('')}</div>`:''}
+    ${toAbsent.length?`<div class="banner warn" style="margin-top:12px">${ic('alert',16)}<div>${toAbsent.map(e=>esc(e.name)).join(', ')} will be changed to <b>absent</b>.</div></div>`:''}
+    <dl class="summary"><dt>Present</dt><dd>${sel.length}</dd>${otH?`<dt>Overtime</dt><dd>${otH}h</dd>`:''}<div class="total"><span>Earned today</span><b>${money(total)}</b></div></dl>
+    <p class="small muted" style="margin:10px 0 0">Unticked employees stay absent. You can edit until the day ends.</p>`,
+    onConfirm(){
+      sel.forEach(e=>{const d=draftFor(e),t=terms(e);att[akey(TODAY,e.id)]={status:'present',reg:d.reg,ot:d.ot,rate:t.rate,otRate:t.otRate,earned:dayEarn(d.reg,d.ot,t)}});
+      toAbsent.forEach(e=>{const t=terms(e);att[akey(TODAY,e.id)]={status:'absent',reg:0,ot:0,rate:t.rate,otRate:t.otRate,earned:0}});
+      [...sel,...toAbsent].forEach(e=>{delete state.drafts[e.id];state.editing.delete(e.id)});
+      setTimeout(()=>{refreshAtt();[...sel,...toAbsent].forEach(e=>$('#ar-'+e.id)?.classList.add('flash'))},0);
+      toast(`${sel.length} marked present`,`${money(total)} earned today${toAbsent.length?` · ${toAbsent.length} changed to absent`:''}`);
+    }});
+}
+function cancelAllEdits(){state.editing.forEach(id=>delete state.drafts[id]);state.editing.clear();renderAttList()}
+
+/* =========================================================
+   PAYMENTS
+   ========================================================= */
+const RANGES={week:'Last 7 days',month:'This month',last:'Last month',q:'Last 3 months',all:'All time'};
+function rangeBounds(k){const d=new Date(TODAY+'T00:00:00');
+  if(k==='week')return[addDays(TODAY,-6),TODAY];
+  if(k==='month')return[MONTH_START,TODAY];
+  if(k==='last')return[iso(new Date(d.getFullYear(),d.getMonth()-1,1)),iso(new Date(d.getFullYear(),d.getMonth(),0))];
+  if(k==='q')return[addDays(TODAY,-89),TODAY];
+  return['0000',TODAY]}
+const rangeSelect=()=>`<select class="mini-select" aria-label="Period" onchange="state.payRange=this.value;route()">${Object.entries(RANGES).map(([k,l])=>`<option value="${k}" ${state.payRange===k?'selected':''}>Paid · ${l}</option>`).join('')}</select>`;
+function viewPayments(){
+  const bals=activeEmps().map(e=>balance(e.id)),live=payments.filter(p=>!p.voided);
+  const [from,to]=rangeBounds(state.payRange),inRange=live.filter(p=>p.date>=from&&p.date<=to),paid=sum(inRange.map(p=>p.amount));
+  const due=sum(bals.filter(b=>b>0)),nf=pfCount();
+  return`
+  <div class="page-head">
+    <div><h1>Payments</h1><p class="sub hide-m">Cash payments to one employee or a whole group.</p></div>
+    <div class="head-actions"><button class="btn" onclick="openPaymentModal({mode:'group'})">${ic('layers',16)}Pay a group</button><button class="btn primary" onclick="openPaymentModal()">${ic('cash',16)}Pay now</button></div>
+  </div>
+  <div class="summary-line show-m">${rangeSelect()} <b>${money(paid)}</b> · Due <b>${money(due)}</b></div>
+  <div class="kpis c3 hide-m">
+    ${kpi('',money(paid),`${inRange.length} payments`,'wallet','brand','','',rangeSelect())}
+    ${kpi('Total due',money(due),`${bals.filter(b=>b>0).length} employees`,'hourglass','amber')}
+    ${kpi('Group payouts',batches.length,`${money(sum(live.filter(p=>p.batchId).map(p=>p.amount)))} paid via groups`,'layers','violet')}
+  </div>
+  <section class="card flat-m">
+    <div class="toolbar pay-tools">
+      <button class="btn" onclick="openPayFilters()">${ic('filter',16)}Filters${nf?` <span class="pill brand" style="height:20px;padding:0 7px">${nf}</span>`:''}</button>
+      <div class="seg">${[['all','All'],['ind','Individual'],['grp','Group']].map(([k,l])=>`<button class="${state.payType===k?'on':''}" onclick="state.payType='${k}';$('#pay-list').innerHTML=payListHTML();this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join('')}</div>
+      <div class="search">${ic('search',16)}<input class="input" placeholder="Search employee or group" value="${esc(state.payQ)}" oninput="state.payQ=this.value;$('#pay-list').innerHTML=payListHTML()"></div>
+    </div>
+    ${pfChipsHTML()}
+    <div id="pay-list">${payListHTML()}</div>
+  </section>`;
+}
+function payListHTML(){
+  const q=state.payQ.trim().toLowerCase(),f=state.pf;let items=[];
+  const inDate=d=>(!f.from||d>=f.from)&&(!f.to||d<=f.to),inAmt=a=>(f.min===''||a>=+f.min)&&(f.max===''||a<=+f.max);
+  if(state.payType!=='grp')payments.filter(p=>!p.batchId&&!p.voided).forEach(p=>items.push({kind:'ind',date:p.date,id:p.id,p,amt:p.amount}));
+  if(state.payType!=='ind')batches.forEach(b=>{const ps=payments.filter(p=>p.batchId===b.id&&!p.voided),mine=f.emps.length?ps.filter(p=>f.emps.includes(p.empId)):ps;items.push({kind:'grp',date:b.date,id:b.id,b,ps,amt:sum(mine.map(p=>p.amount))})});
+  items=items.filter(it=>inDate(it.date)&&inAmt(it.amt)&&(it.kind==='ind'
+      ?(!f.emps.length||f.emps.includes(it.p.empId))&&(!q||empById(it.p.empId).name.toLowerCase().includes(q))
+      :(!f.emps.length||it.ps.some(p=>f.emps.includes(p.empId)))&&(!q||groupById(it.b.groupId).name.toLowerCase().includes(q)||it.ps.some(p=>empById(p.empId).name.toLowerCase().includes(q)))))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  if(!items.length)return`<div class="empty">${ic('wallet',28)}<div>No payments match</div>${pfCount()?`<button class="btn sm" style="margin-top:10px" onclick="clearPayFilters()">Clear filters</button>`:''}</div>`;
+  return`<div class="m-head"><span>Name</span><span>Amount</span></div><div class="table-wrap"><table class="table list-m"><thead><tr><th>Paid to</th><th>Date</th><th>Type</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>
+  ${items.map(it=>{
+    if(it.kind==='ind'){const p=it.p,e=empById(p.empId);return`<tr class="click" onclick="openPaymentDetail('${p.id}')">
+      <td class="c-main"><div class="person">${avatar(e.name,'sm')}<div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="m-meta">${relDate(p.date)} · Individual${p.note?' · '+esc(p.note):''}</div></div></div></td>
+      <td>${relDate(p.date)}</td><td><span class="pill brand">Individual</span></td>
+      <td class="small">${esc(p.note)||'—'}</td>
+      <td class="r amt c-end">${money(p.amount)}</td></tr>`}
+    const b=it.b,g=groupById(b.groupId);
+    return`<tr class="click" onclick="openBatchDetail('${b.id}')">
+      <td class="c-main"><div class="person"><div class="avatar sm" style="background:${g.color};color:#fff">${ic('layers',14)}</div><div style="min-width:0"><div class="nm">${esc(g.name)} <span class="muted" style="font-weight:500">· ${it.ps.length} people</span></div><div class="m-meta">${relDate(b.date)} · Group payout</div></div></div></td>
+      <td>${relDate(b.date)}</td><td><span class="pill violet">Group</span></td>
+      <td class="small">${esc(b.note)}</td>
+      <td class="r amt c-end">${money(it.amt)}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="tfoot-total"><span>Total <span class="muted" style="font-weight:550">· ${items.length} payment${items.length>1?'s':''}</span></span><span class="amt">${money(sum(items.map(i=>i.amt)))}</span></div>`;
+}
+const PF0=()=>({from:'',to:'',min:'',max:'',emps:[]});
+const pfCount=()=>{const f=state.pf;return(f.from||f.to?1:0)+(f.min!==''||f.max!==''?1:0)+(f.emps.length?1:0)};
+function pfChipsHTML(){
+  const f=state.pf,c=[];
+  if(f.from||f.to)c.push(['date',`${f.from?shortDate(f.from):'Start'} – ${f.to?shortDate(f.to):'Today'}`]);
+  if(f.min!==''||f.max!=='')c.push(['amt',`${f.min!==''?money(+f.min):money(0)} – ${f.max!==''?money(+f.max):'any amount'}`]);
+  if(f.emps.length)c.push(['emps',f.emps.length<=3?f.emps.map(id=>empById(id).name).join(', '):`${empById(f.emps[0]).name}, ${empById(f.emps[1]).name} +${f.emps.length-2}`]);
+  if(!c.length)return'';
+  return`<div class="chips" style="padding:10px 16px;border-bottom:1px solid var(--border)">${c.map(([k,l])=>`<button class="chip on" onclick="removePF('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ${ic('x',13)}</button>`).join('')}<button class="chip" onclick="clearPayFilters()">Clear all</button></div>`;
+}
+function removePF(k){const f=state.pf;if(k==='date'){f.from=f.to=''}else if(k==='amt'){f.min=f.max=''}else f.emps=[];route()}
+function clearPayFilters(){state.pf=PF0();closeModal();route()}
+function openPayFilters(){
+  const f=state.pf;
+  openModal({title:'Filter payments',body:`
+    <div class="form-section" style="margin-top:0"><h4>${ic('calendar',15)}Date range</h4><div class="form-grid">
+      <div class="field"><label for="pf-from">From</label><input class="input" type="date" id="pf-from" max="${TODAY}" value="${f.from}"></div>
+      <div class="field"><label for="pf-to">To</label><input class="input" type="date" id="pf-to" max="${TODAY}" value="${f.to}"></div></div></div>
+    <div class="form-section"><h4>${ic('coins',15)}Amount range</h4><div class="form-grid">
+      <div class="field"><label for="pf-min">Minimum</label><div class="input-group"><span class="pre">₹</span><input class="input" id="pf-min" inputmode="decimal" placeholder="0" value="${f.min}"></div></div>
+      <div class="field"><label for="pf-max">Maximum</label><div class="input-group"><span class="pre">₹</span><input class="input" id="pf-max" inputmode="decimal" placeholder="Any" value="${f.max}"></div></div></div></div>
+    <div class="form-section"><h4>${ic('users',15)}Payment includes</h4>
+      <div class="picker"><div class="search">${ic('search',16)}<input class="input" placeholder="Search employees" oninput="const q=this.value.toLowerCase();document.querySelectorAll('#pf-emps label').forEach(l=>l.style.display=l.dataset.n.includes(q)?'':'none')"></div>
+      <div class="member-pick" id="pf-emps" style="border:0;border-radius:0;max-height:220px">${employees.map(e=>`<label data-n="${esc(e.name.toLowerCase())}"><input type="checkbox" class="cb" value="${e.id}" ${f.emps.includes(e.id)?'checked':''}>${avatar(e.name,'sm')}<span style="flex:1;min-width:0"><b>${esc(e.name)}</b><span class="small muted" style="display:block">${groupById(e.groupId)?.name||'No group'}</span></span></label>`).join('')}</div></div>
+      <div class="hint">Shows individual payments to these people and group payouts that included them.</div></div>`,
+    foot:`<button class="btn" onclick="clearPayFilters()">Clear all</button><button class="btn primary" onclick="applyPayFilters()">${ic('check',16)}Apply filters</button>`});
+}
+function applyPayFilters(){
+  const v=id=>$('#'+id).value.trim();
+  state.pf={from:v('pf-from'),to:v('pf-to'),min:v('pf-min'),max:v('pf-max'),emps:[...document.querySelectorAll('#pf-emps input:checked')].map(i=>i.value)};
+  if(state.pf.from&&state.pf.to&&state.pf.from>state.pf.to){toast('“From” must be before “To”');return}
+  closeModal();route();
+}
+function openPaymentDetail(pid){
+  const p=payments.find(x=>x.id===pid),e=empById(p.empId),b=p.batchId&&batches.find(x=>x.id===p.batchId);
+  openModal({size:'sm',title:'Payment',sub:`${p.id} · ${niceDate(p.date)}`,
+    body:`<div class="person">${avatar(e.name)}<div><div class="nm">${esc(e.name)}</div><div class="meta">${fmtPhone(e.phone)}</div></div></div>
+    <dl class="summary"><dt>Type</dt><dd>${b?'Group · '+esc(groupById(b.groupId).name):'Individual'}</dd><dt>Method</dt><dd>Cash</dd><dt>Date</dt><dd>${niceDate(p.date)}</dd>${p.note?`<dt>Note</dt><dd>${esc(p.note)}</dd>`:''}
+      <div class="total"><span>Amount</span><b>${money(p.amount)}</b></div></dl>`,
+    foot:`<button class="btn" onclick="closeModal()">Close</button>`});
+}
+
+/* ---- Record payment ---- */
+let pm=null;
+function openPaymentModal(o={}){
+  pm={mode:o.groupId||o.mode==='group'?'group':'ind',empId:o.empId||'',groupId:o.groupId||groups[0].id,amount:'',note:'',q:'',step:'form',gAmt:{},gInc:{}};
+  if(pm.empId){const b=balance(pm.empId);pm.amount=b>0?String(b):''}
+  initGroupAmounts();
+  openModal({title:'Pay now',sub:`Cash · ${longDate(TODAY)}`,size:'lg'});
+  renderPM();
+}
+function initGroupAmounts(){pm.gAmt={};pm.gInc={};members(pm.groupId).forEach(e=>{const b=balance(e.id);pm.gAmt[e.id]=b>0?b:0;pm.gInc[e.id]=b>0})}
+function pmTotal(){return pm.mode==='ind'?(+pm.amount||0):sum(Object.keys(pm.gInc).filter(k=>pm.gInc[k]).map(k=>+pm.gAmt[k]||0))}
+const methodHTML=`<div class="form-section"><h4>${ic('cash',15)}Method</h4><div class="method"><label class="on"><input type="radio" checked name="pm-m">Cash</label><label class="dis" title="Coming soon"><input type="radio" disabled name="pm-m">UPI <span class="pill slate" style="margin-left:auto">Soon</span></label></div></div>`;
+function renderPM(){
+  const body=$('#modal-body'),foot=$('#modal-foot');if(!body)return;
+  if(pm.step==='review')return renderPMReview(body,foot);
+  const modeSeg=`<div class="seg full" style="margin-bottom:18px"><button class="${pm.mode==='ind'?'on':''}" onclick="pm.mode='ind';renderPM()">${ic('users',15)}Individual</button><button class="${pm.mode==='group'?'on':''}" onclick="pm.mode='group';renderPM()">${ic('layers',15)}Group payout</button></div>`;
+  if(pm.mode==='ind'){
+    body.innerHTML=modeSeg+`<div class="field"><label>Employee</label><div id="pm-picker">${pmPickerHTML()}</div></div>
+      <div id="pm-sel">${pmSelHTML()}</div>`;
+    updatePMHint();
+  }else{
+    const ms=members(pm.groupId);
+    body.innerHTML=modeSeg+`
+      <div class="field"><label for="pm-grp">Group</label><select class="input" id="pm-grp" onchange="pm.groupId=this.value;initGroupAmounts();renderPM()">${groups.map(g=>`<option value="${g.id}" ${pm.groupId===g.id?'selected':''}>${esc(g.name)} · ${members(g.id).length} members</option>`).join('')}</select>
+      <div class="hint">Prefilled with each person's due. Edit any amount or untick people you aren't paying now.</div></div>
+      <div class="member-pick" style="margin-top:14px;max-height:320px">
+        ${ms.length?ms.map(e=>{const b=balance(e.id);return`<label style="cursor:default"><input type="checkbox" class="cb" ${pm.gInc[e.id]?'checked':''} onchange="pm.gInc['${e.id}']=this.checked;$('#ga-${e.id}').disabled=!this.checked;updateGroupTotal()">${avatar(e.name,'sm')}<span style="flex:1;min-width:0"><b>${esc(e.name)}</b><span class="small" style="display:block">${balTag(b)}</span></span>
+          <div class="input-group" style="width:140px;flex:none"><span class="pre">₹</span><input class="input" id="ga-${e.id}" inputmode="decimal" value="${pm.gAmt[e.id]}" ${pm.gInc[e.id]?'':'disabled'} oninput="pm.gAmt['${e.id}']=this.value;updateGroupTotal()" style="height:36px;text-align:right;font-weight:650"></div></label>`}).join(''):'<div class="empty">No active members in this group.</div>'}
+      </div>
+      <div class="due-box neutral"><span><b id="pm-gcount"></b> <span class="muted">selected</span></span><span class="dv" id="pm-gtotal"></span></div>
+      <div class="field" style="margin-top:16px"><label for="pm-note">Note <span class="opt">(optional)</span></label><input class="input" id="pm-note" placeholder="e.g. Weekly payout" value="${esc(pm.note)}" oninput="pm.note=this.value"></div>${methodHTML}`;
+    updateGroupTotal();
+  }
+  foot.innerHTML=`<span class="left" id="pm-foot-total"></span><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="reviewPayment()">Review payment ${ic('right',16)}</button>`;
+  updateFootTotal();
+}
+function pmListHTML(){
+  const q=pm.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  const list=activeEmps().filter(e=>!q||e.name.toLowerCase().includes(q)||(qd&&e.phone.includes(qd)));
+  if(!list.length)return'<div class="empty" style="padding:24px">No employees match</div>';
+  return list.map(e=>`<div class="pick-row ${pm.empId===e.id?'on':''}" role="option" aria-selected="${pm.empId===e.id}" onclick="pickEmp('${e.id}')"><span class="radio"></span>${avatar(e.name,'sm')}<span class="t"><b style="font-weight:600">${esc(e.name)}</b><span class="small muted" style="display:block">${groupById(e.groupId)?.name||'No group'}</span></span>${balTag(balance(e.id))}</div>`).join('');
+}
+function pmPickerHTML(){
+  if(pm.empId){const e=empById(pm.empId);
+    return`<div class="person-card">${avatar(e.name)}<div style="flex:1;min-width:0"><b>${esc(e.name)}</b><div class="small muted">${fmtPhone(e.phone)} · ${groupById(e.groupId)?.name||'No group'}</div></div><button class="btn sm" onclick="changeEmp()">Change</button></div>`}
+  return`<div class="picker"><div class="search">${ic('search',16)}<input class="input" id="pm-q" placeholder="Search by name or phone" value="${esc(pm.q)}" oninput="pm.q=this.value;$('#pm-list').innerHTML=pmListHTML()"></div><div class="picker-list" id="pm-list" role="listbox">${pmListHTML()}</div></div>`;
+}
+function pickEmp(id){pm.empId=id;const b=balance(id);pm.amount=b>0?String(b):'';$('#pm-picker').innerHTML=pmPickerHTML();$('#pm-sel').innerHTML=pmSelHTML();updatePMHint();if(!isMobile())$('#pm-amt')?.focus()}
+function changeEmp(){pm.empId='';pm.amount='';$('#pm-picker').innerHTML=pmPickerHTML();$('#pm-sel').innerHTML='';updateFootTotal();setTimeout(()=>$('#pm-q')?.focus(),0)}
+function pmSelHTML(){
+  if(!pm.empId)return'';
+  const b=balance(pm.empId),tone=dueTone(b);
+  return`<div class="due-box ${tone}"><div><div class="dl">${tone==='over'?'Overpaid':'Due'}</div><div class="dv">${tone==='settled'?'All settled':money(Math.abs(b))}</div></div>${ic(tone==='pending'?'hourglass':tone==='over'?'trend':'check',22)}</div>
+    <div class="form-grid" style="margin-top:16px">
+      <div class="field"><label for="pm-amt">Amount</label><div class="input-group"><span class="pre">₹</span><input class="input" id="pm-amt" inputmode="decimal" placeholder="0" value="${pm.amount}" oninput="pm.amount=this.value;updatePMHint()" style="font-size:16px;font-weight:700"></div>
+        <div class="quick-amts" id="pm-quick"></div><div id="pm-hint"></div></div>
+      <div class="field"><label for="pm-note">Note <span class="opt">(optional)</span></label><input class="input" id="pm-note" placeholder="e.g. Weekly wages" value="${esc(pm.note)}" oninput="pm.note=this.value"></div>
+    </div>${methodHTML}`;
+}
+function updatePMHint(){
+  const h=$('#pm-hint'),q=$('#pm-quick');if(!h){updateFootTotal();return}
+  const b=balance(pm.empId),opts=[];if(b>0)opts.push([b,'Full due']);[500,1000,2000].forEach(v=>opts.push([v,money(v)]));
+  q.innerHTML=opts.map(([v,l])=>`<button type="button" class="chip ${+pm.amount===v?'on':''}" onclick="pm.amount='${v}';$('#pm-amt').value='${v}';updatePMHint()">${l}${l==='Full due'?` <span class="n">${money(v)}</span>`:''}</button>`).join('');
+  const a=+pm.amount||0;if(!a){h.innerHTML='';updateFootTotal();return}
+  const after=b-a;
+  h.innerHTML=after<-0.004?`<div class="banner info" style="margin-top:10px">${ic('info',16)}<div><b>Due after payment: ${money(-after)} overpaid</b>The extra is an advance, absorbed by future earnings.</div></div>`
+    :`<div class="hint">Due after payment: ${after>0.004?`<b style="color:#b45309">${money(after)}</b>`:'<b style="color:var(--green)">all settled</b>'}</div>`;
+  updateFootTotal();
+}
+function updateGroupTotal(){const ids=Object.keys(pm.gInc).filter(k=>pm.gInc[k]&&+pm.gAmt[k]>0);const c=$('#pm-gcount'),t=$('#pm-gtotal');if(c)c.textContent=ids.length+' of '+members(pm.groupId).length;if(t)t.textContent=money(pmTotal());updateFootTotal()}
+function updateFootTotal(){const el=$('#pm-foot-total');if(el)el.innerHTML=pmTotal()?`Total: <b style="color:var(--text)">${money(pmTotal())}</b>`:''}
+function reviewPayment(){
+  if(pm.mode==='ind'){if(!pm.empId){toast('Choose an employee');return}if(!(+pm.amount>0)){$('#pm-amt').classList.add('err');toast('Enter an amount greater than ₹0');return}}
+  else if(!(pmTotal()>0)){toast('Select at least one employee with an amount');return}
+  pm.step='review';renderPM();
+}
+function renderPMReview(body,foot){
+  const tot=pmTotal();
+  if(pm.mode==='ind'){const e=empById(pm.empId),b=balance(e.id);
+    body.innerHTML=`<div class="person">${avatar(e.name)}<div><div class="nm">${esc(e.name)}</div><div class="meta">${fmtPhone(e.phone)}</div></div></div>
+    <dl class="summary"><dt>Type</dt><dd>Individual</dd><dt>Method</dt><dd>Cash</dd><dt>Date</dt><dd>${niceDate(TODAY)}</dd>${pm.note?`<dt>Note</dt><dd>${esc(pm.note)}</dd>`:''}
+    <dt>Due before</dt><dd>${dueText(b)}</dd><dt>Due after</dt><dd>${dueText(b-tot)}</dd>
+    <div class="total"><span>Paying now</span><b>${money(tot)}</b></div></dl>`;
+  }else{const g=groupById(pm.groupId),inc=members(pm.groupId).filter(e=>pm.gInc[e.id]&&+pm.gAmt[e.id]>0);
+    body.innerHTML=`<div class="person"><div class="avatar" style="background:${g.color};color:#fff">${ic('layers',16)}</div><div><div class="nm">${esc(g.name)} — group payout</div><div class="meta">${inc.length} employees · Cash · ${niceDate(TODAY)}</div></div></div>
+    <div class="c-list">${inc.map(e=>{const b=balance(e.id),a=+pm.gAmt[e.id];return`<div class="list-row">${avatar(e.name,'sm')}<div class="grow"><b>${esc(e.name)}</b><div class="small muted">Due before ${dueText(b)} → due after ${dueText(b-a)}</div></div><span class="amt">${money(a)}</span></div>`}).join('')}</div>
+    <dl class="summary"><div class="total"><span>Total cash</span><b>${money(tot)}</b></div></dl>`;
+  }
+  body.innerHTML+=`<div class="banner warn" style="margin-top:14px">${ic('alert',18)}<div><b>Check before confirming</b>Payments can't be edited or deleted once saved.</div></div>`;
+  foot.innerHTML=`<button class="btn" onclick="pm.step='form';renderPM()">${ic('back',16)}Back</button><button class="btn primary" onclick="recordPayment()">${ic('check',16)}Confirm ${money(tot)}</button>`;
+}
+function recordPayment(){
+  const tot=pmTotal();
+  if(pm.mode==='ind'){addPay({empId:pm.empId,amount:+pm.amount,date:TODAY,note:pm.note});closeModal();route();toast(`${money(tot)} paid to ${empById(pm.empId).name}`,`Due now: ${dueText(balance(pm.empId))} · receipt sent`)}
+  else{const g=groupById(pm.groupId),b={id:'B-'+(++bseq),groupId:g.id,date:TODAY,note:pm.note||'Group payout'};batches.push(b);
+    const inc=members(g.id).filter(e=>pm.gInc[e.id]&&+pm.gAmt[e.id]>0);inc.forEach(e=>addPay({empId:e.id,amount:+pm.gAmt[e.id],date:TODAY,batchId:b.id,note:b.note}));
+    closeModal();route();toast(`${money(tot)} paid to ${g.name}`,`${inc.length} employees · receipts sent`)}
+}
+
+route();
+</script>
+</body>
+</html>

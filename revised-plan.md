@@ -82,7 +82,7 @@ One web app serves both portals under `/employer` and `/employee`, split by role
 employer_allowlist   email (pk), note, added_at            # managed by CLI script
 employers            id, email (unique), name, language, created_at
 employees            id, name, phone (unique), email (unique, nullable),
-                     aadhaar_last4 (nullable), language, created_at
+                     aadhaar_number (nullable, encrypted), language, created_at
 groups               id, employer_id, name, hourly_rate, default_work_hours,
                      default_ot_hours
 employments          id, employer_id, employee_id, group_id (nullable),
@@ -109,7 +109,7 @@ Notes:
 - **Balance** per employment = Σ `earned_amount` − Σ non-voided payments. Positive = pending; negative = overpaid/surplus. There are no pay periods to close; it is a running ledger, which is what makes advances work naturally.
 - `attendance.status` is `present | absent | leave` **(assumed)**; hours are only recorded for `present`.
 - Money is stored as `NUMERIC(12,2)`, never float.
-- Aadhaar: only the last 4 digits are stored.
+- Aadhaar: the full 12-digit number is stored, encrypted at rest, and shown masked except on the profile's Show (decided 6 Dec 2026; see `design/employer-panel/SPEC.md` D8).
 
 ## 5. Employer allowlist
 
