@@ -1,0 +1,20 @@
+{
+  "app": {
+    "title": "Employee Management"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "bn": "বাংলা"
+  },
+  "home": {
+    "heading": "Welcome",
+    "intro": "Manage your workers, attendance and payments in one place.",
+    "apiStatus": "API: {{status}}",
+    "status": {
+      "checking": "checking…",
+      "ok": "ok",
+      "down": "down"
+    }
+  }
+}
