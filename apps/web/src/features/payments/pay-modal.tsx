@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { useEmployee, useEmployees, type Employment } from '@/features/employees/api'
-import { useDueText, dueTone } from '@/features/employer/ui/hooks'
+import { dueTone, revealFirstError, useDueText } from '@/features/employer/ui/hooks'
 import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
-import { useToast } from '@/features/employer/ui/panel'
+import { useErrorToast } from '@/features/employer/ui/panel'
 import { Avatar, BalanceTag } from '@/features/employer/ui/shared'
 import { useGroup, useGroups } from '@/features/groups/api'
 import { GroupAvatar } from '@/features/payments/detail-modals'
@@ -50,11 +51,14 @@ const isMobile = () => window.matchMedia('(max-width:720px)').matches
 export function PayModal({ start, onClose }: { start: PayStart; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage ?? 'en'
-  const toast = useToast()
+  const toastError = useErrorToast()
   const dueText = useDueText()
   const today = todayIso()
+  const groupsEnabled = useGroupsEnabled()
 
-  const [mode, setMode] = useState<Mode>(start.groupId || start.mode === 'group' ? 'group' : 'individual')
+  const [mode, setMode] = useState<Mode>(
+    groupsEnabled && (start.groupId || start.mode === 'group') ? 'group' : 'individual',
+  )
   const [step, setStep] = useState<'form' | 'review'>('form')
   // After Confirm: the saved payment, shown with its receipt options.
   const [done, setDone] = useState<
@@ -114,21 +118,22 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
 
   const review = () => {
     if (mode === 'individual') {
-      if (!picked) return toast(t('ep.pay.chooseEmp'))
+      if (!picked) return toastError(t('ep.pay.chooseEmp'))
       if (!(amountOf(amountText) > 0)) {
         setAmountErr(true)
-        return toast(t('ep.pay.enterAmount'))
+        revealFirstError()
+        return toastError(t('ep.pay.enterAmount'))
       }
     } else {
       if (members.some((m) => memberInc(m) && invalid(memberAmt(m))))
-        return toast(t('ep.pay.invalidAmount'))
-      if (!(total > 0)) return toast(t('ep.pay.selectOne'))
+        return toastError(t('ep.pay.invalidAmount'))
+      if (!(total > 0)) return toastError(t('ep.pay.selectOne'))
     }
     setStep('review')
   }
 
   const confirm = () => {
-    const onError = () => toast(t('common.saveError'))
+    const onError = () => toastError(t('common.saveError'))
     if (mode === 'individual' && picked) {
       pay.mutate(
         {
@@ -219,8 +224,8 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b>{picked.name}</b>
                 <div className="small muted">
-                  {formatPhone(picked.phone)} ·{' '}
-                  {picked.effective_terms.group?.name ?? t('ep.noGroup')}
+                  {formatPhone(picked.phone)}
+                  {groupsEnabled && <> · {picked.effective_terms.group?.name ?? t('ep.noGroup')}</>}
                 </div>
               </div>
               <button type="button" className="btn sm" onClick={changeEmployee}>
@@ -230,7 +235,7 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
           ) : employmentId !== null ? (
             <div className="person-card">{t('common.loading')}</div>
           ) : (
-            <div className="picker">
+            <div className="picker pay-picker">
               <div className="search">
                 <Icon name="search" size={16} />
                 <input
@@ -238,7 +243,14 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
                   id="pm-q"
                   placeholder={t('ep.pay.searchEmp')}
                   value={q}
-                  onChange={(e) => setQ(e.target.value)}
+                  onChange={(e) => {
+                    setQ(e.target.value)
+                    // Keep the search box and its results above the phone keyboard as
+                    // the list changes.
+                    const picker = e.currentTarget.closest('.picker')
+                    if (isMobile())
+                      requestAnimationFrame(() => picker?.scrollIntoView?.({ block: 'start' }))
+                  }}
                 />
               </div>
               <div className="picker-list" role="listbox" aria-label={t('ep.pay.employee')}>
@@ -261,9 +273,11 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
                       <Avatar name={e.name} size="sm" />
                       <span className="t">
                         <b style={{ fontWeight: 600 }}>{e.name}</b>
-                        <span className="small muted" style={{ display: 'block' }}>
-                          {e.effective_terms.group?.name ?? t('ep.noGroup')}
-                        </span>
+                        {groupsEnabled && (
+                          <span className="small muted" style={{ display: 'block' }}>
+                            {e.effective_terms.group?.name ?? t('ep.noGroup')}
+                          </span>
+                        )}
                       </span>
                       <BalanceTag balance={e.balance} />
                     </div>
@@ -446,8 +460,12 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
             </div>
           </div>
           <dl className="summary">
-            <dt>{t('ep.pay.type')}</dt>
-            <dd>{t('ep.pay.individual')}</dd>
+            {groupsEnabled && (
+              <>
+                <dt>{t('ep.pay.type')}</dt>
+                <dd>{t('ep.pay.individual')}</dd>
+              </>
+            )}
             <dt>{t('ep.pay.method')}</dt>
             <dd>{t('ep.pay.cash')}</dd>
             <dt>{t('ep.pay.date')}</dt>
@@ -550,6 +568,19 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
       </>
     )
 
+  if (done?.kind === 'one') {
+    return (
+      <PaidOne
+        saved={done.saved}
+        name={done.name}
+        email={done.email}
+        title={t('ep.pay.title')}
+        sub={`${t('ep.pay.cash')} · ${longDate(today, lng)}`}
+        onClose={onClose}
+      />
+    )
+  }
+
   if (done) {
     return (
       <Modal
@@ -563,11 +594,7 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
           </button>
         }
       >
-        {done.kind === 'one' ? (
-          <PaidOne saved={done.saved} name={done.name} email={done.email} />
-        ) : (
-          <PaidGroup saved={done.saved} name={done.name} />
-        )}
+        <PaidGroup saved={done.saved} name={done.name} />
       </Modal>
     )
   }
@@ -585,24 +612,26 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
         reviewBody()
       ) : (
         <>
-          <div className="seg full" style={{ marginBottom: 18 }}>
-            <button
-              type="button"
-              className={mode === 'individual' ? 'on' : ''}
-              onClick={() => setMode('individual')}
-            >
-              <Icon name="users" size={15} />
-              {t('ep.pay.individual')}
-            </button>
-            <button
-              type="button"
-              className={mode === 'group' ? 'on' : ''}
-              onClick={() => setMode('group')}
-            >
-              <Icon name="layers" size={15} />
-              {t('ep.pay.groupPayout')}
-            </button>
-          </div>
+          {groupsEnabled && (
+            <div className="seg full" style={{ marginBottom: 18 }}>
+              <button
+                type="button"
+                className={mode === 'individual' ? 'on' : ''}
+                onClick={() => setMode('individual')}
+              >
+                <Icon name="users" size={15} />
+                {t('ep.pay.individual')}
+              </button>
+              <button
+                type="button"
+                className={mode === 'group' ? 'on' : ''}
+                onClick={() => setMode('group')}
+              >
+                <Icon name="layers" size={15} />
+                {t('ep.pay.groupPayout')}
+              </button>
+            </div>
+          )}
           {mode === 'individual' ? individualForm() : groupForm()}
         </>
       )}
@@ -610,16 +639,62 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
   )
 }
 
-/** After paying one person: what was paid, and the receipt by email, WhatsApp and SMS. */
-function PaidOne({ saved, name, email }: { saved: PaymentSaved; name: string; email: string | null }) {
+/**
+ * After paying one person: what was paid, and the receipt.
+ *
+ * Sending the receipt is the next thing the employer is expected to do, so it is the
+ * footer's filled button (WhatsApp when the number is on WhatsApp, else SMS) and Done sits
+ * beside it as a plain button. Once a receipt has been opened, Done becomes the filled one.
+ * The other channel, if any, is an outlined button under the email status.
+ */
+function PaidOne({
+  saved,
+  name,
+  email,
+  title,
+  sub,
+  onClose,
+}: {
+  saved: PaymentSaved
+  name: string
+  email: string | null
+  title: string
+  sub: string
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const dueText = useDueText()
   const [tapped, setTapped] = useState<Set<'wa' | 'sms'>>(new Set())
   const tap = (kind: 'wa' | 'sms') => () => setTapped((all) => new Set(all).add(kind))
   // The email goes out after the response; this follows it until it settles.
   const live = usePaymentDetail(saved.payment.id).data
+  const main: 'wa' | 'sms' = saved.whatsapp_url ? 'wa' : 'sms'
+  const sent = tapped.size > 0
+  const MainButton = main === 'wa' ? WhatsAppButton : SmsButton
+  const mainUrl = main === 'wa' ? saved.whatsapp_url! : saved.sms_url
   return (
-    <>
+    <Modal
+      title={title}
+      sub={sub}
+      onClose={onClose}
+      foot={
+        sent ? (
+          <>
+            <MainButton solid url={mainUrl} tapped={tapped.has(main)} onTap={tap(main)} />
+            <button type="button" className="btn primary" onClick={onClose}>
+              {t('ep.receipt.done')}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn" onClick={onClose}>
+              {t('ep.receipt.done')}
+            </button>
+            <MainButton solid url={mainUrl} onTap={tap(main)} />
+          </>
+        )
+      }
+    >
       <div className="paid-hero">
         <div className="ok">
           <Icon name="check" size={26} />
@@ -634,12 +709,13 @@ function PaidOne({ saved, name, email }: { saved: PaymentSaved; name: string; em
           notifications={live?.notifications ?? saved.payment.notifications}
           email={email}
         />
-        <div className="share-row">
-          <WhatsAppButton url={saved.whatsapp_url} tapped={tapped.has('wa')} onTap={tap('wa')} />
-          <SmsButton url={saved.sms_url} tapped={tapped.has('sms')} onTap={tap('sms')} />
-        </div>
+        {main === 'wa' && (
+          <div className="share-row">
+            <SmsButton url={saved.sms_url} tapped={tapped.has('sms')} onTap={tap('sms')} />
+          </div>
+        )}
       </div>
-    </>
+    </Modal>
   )
 }
 
@@ -676,13 +752,15 @@ function PaidGroup({ saved, name }: { saved: BatchSaved; name: string }) {
                 <span className="amt">{money(m.amount)}</span>
                 {link && (
                   <span className="share-row compact">
-                    <WhatsAppButton
-                      compact
-                      url={link.whatsapp_url}
-                      label={t('ep.receipt.waFor', { name: m.name })}
-                      tapped={tapped.has(`${id}:wa`)}
-                      onTap={tap(`${id}:wa`)}
-                    />
+                    {link.whatsapp_url && (
+                      <WhatsAppButton
+                        compact
+                        url={link.whatsapp_url}
+                        label={t('ep.receipt.waFor', { name: m.name })}
+                        tapped={tapped.has(`${id}:wa`)}
+                        onTap={tap(`${id}:wa`)}
+                      />
+                    )}
                     <SmsButton
                       compact
                       url={link.sms_url}

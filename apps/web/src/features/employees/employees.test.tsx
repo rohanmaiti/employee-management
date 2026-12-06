@@ -22,6 +22,7 @@ const RAVI: EmploymentDetail = {
   language: 'en',
   status: 'active',
   joined_at: '2026-01-15',
+  has_whatsapp: true,
   group_id: null,
   rate: '100.00',
   ot_rate: null,
@@ -145,6 +146,10 @@ describe('employees', () => {
     await userEvent.type(within(dialog).getByLabelText(/Rate \/ hr/), '100')
     // The OT rate follows the rate until it is edited.
     expect(within(dialog).getByLabelText(/Overtime rate/)).toHaveValue('100')
+    // "On WhatsApp?" starts off.
+    const wa = within(dialog).getByRole('switch', { name: /on WhatsApp/ })
+    expect(wa).not.toBeChecked()
+    await userEvent.click(wa)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/employer/employees/10'))
@@ -159,6 +164,7 @@ describe('employees', () => {
       ot_rate: null,
       work_hours: '8',
       joined_at: todayIso(),
+      has_whatsapp: true,
     })
   })
 
@@ -204,7 +210,10 @@ describe('employees', () => {
     await userEvent.type(within(dialog).getByLabelText('Full name'), 'Ravi Kumar')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
 
-    expect(await screen.findByText('Please fix the highlighted fields')).toBeInTheDocument()
+    // The message names the first problem, in a red error toast.
+    const toast = await screen.findByRole('alert')
+    expect(toast).toHaveTextContent('Please add the hourly rate to continue')
+    expect(toast).toHaveClass('error')
     expect(within(dialog).getByLabelText(/Rate \/ hr/)).toHaveClass('err')
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
@@ -352,7 +361,7 @@ describe('employees', () => {
 
     expect(await screen.findByText('8h + 2h OT')).toBeInTheDocument()
     expect(screen.getByText('+2h OT')).toBeInTheDocument()
-    expect(screen.getAllByText('₹1,100').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('₹1,100').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled()
   })
 

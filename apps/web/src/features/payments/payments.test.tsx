@@ -24,6 +24,7 @@ const RAVI: EmploymentDetail = {
   language: 'en',
   status: 'active',
   joined_at: '2026-01-15',
+  has_whatsapp: true,
   group_id: null,
   rate: '100.00',
   ot_rate: null,
@@ -166,8 +167,8 @@ describe('payments', () => {
     expect(calls.some((c) => c.path === '/api/v1/payments/summary' && c.query === '?range=all')).toBe(
       true,
     )
-    // The sticky total also says what is still due for this filter.
-    expect(screen.getByText('₹1,200').closest('.due-line')).toHaveTextContent('Total due: ₹1,200')
+    // No totals row under the list any more.
+    expect(document.querySelector('.tfoot-total')).toBeNull()
 
     // The segment asks the server for group payouts only.
     await userEvent.click(screen.getByRole('button', { name: 'Group' }))
@@ -243,16 +244,21 @@ describe('payments', () => {
 
     expect(await screen.findByText('₹1,000 paid to Ravi Kumar')).toBeInTheDocument()
     expect(screen.getByText('Due now: ₹200 overpaid')).toBeInTheDocument()
-    // The receipt: email status, then a WhatsApp button with the text filled in.
+    // The receipt: email status, then sending it on WhatsApp as the footer's main button,
+    // with Done beside it as a plain button until a receipt has been opened.
     expect(await screen.findByText('No email on file')).toBeInTheDocument()
     const wa = screen.getByRole('link', { name: 'Send receipt on WhatsApp' })
     expect(wa).toHaveAttribute('href', WA)
+    expect(wa).toHaveClass('solid')
+    expect(screen.getByRole('button', { name: 'Done' })).not.toHaveClass('primary')
     await userEvent.click(wa)
     expect(screen.getByRole('link', { name: 'Opened in WhatsApp' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveClass('primary')
     // ...and an SMS button with the same text, opened in the phone's Messages app.
     const sms = screen.getByRole('link', { name: 'Send receipt by SMS' })
     expect(sms).toHaveAttribute('href', SMS)
     expect(sms).not.toHaveAttribute('target')
+    expect(sms).not.toHaveClass('solid')
     await userEvent.click(sms)
     expect(screen.getByRole('link', { name: 'Opened in Messages' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
@@ -369,6 +375,15 @@ describe('payments', () => {
         return Response.json({
           ...items[0],
           employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
+          // Not marked as on WhatsApp: the API sends no WhatsApp link.
+          whatsapp_url: null,
+          sms_url: 'sms:+919876543210?&body=x',
+        })
+      }
+      if (url.pathname === '/api/v1/payments/21') {
+        return Response.json({
+          ...items[1],
+          employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
           whatsapp_url: 'https://wa.me/919876543210?text=x',
           sms_url: 'sms:+919876543210?&body=x',
         })
@@ -381,7 +396,8 @@ describe('payments', () => {
 
     expect(await screen.findByText('1–5 of 7')).toBeInTheDocument()
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
-    expect(screen.getByText('₹700')).toBeInTheDocument()
+    // The header carries the total: "₹… paid in total (7 payments)".
+    expect(screen.getByText(/paid in total \(7 payments\)/)).toBeInTheDocument()
     // The failed receipt shows in its row with a Resend of its own.
     expect(screen.getAllByLabelText('Receipt email failed')).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Resend' })).toHaveLength(1)
@@ -400,11 +416,23 @@ describe('payments', () => {
     expect(within(dialog).queryByRole('button', { name: /delete|void|edit/i })).not.toBeInTheDocument()
     // ...and the receipt, which can be sent again when it failed.
     expect(within(dialog).getByText('Receipt email failed')).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Send receipt on WhatsApp' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Send receipt by SMS' })).toBeInTheDocument()
+    // SMS only: the number is not marked as on WhatsApp.
+    expect(within(dialog).queryByRole('link', { name: 'Send receipt on WhatsApp' })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Send receipt by SMS' })).toHaveClass('share-link')
+    // On a past payment Close is the main button, not sending again.
+    expect(within(dialog).getByText('Close', { selector: 'button' })).toHaveClass('primary')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Resend' }))
     await vi.waitFor(() =>
       expect(calls.some((c) => c.path === '/api/v1/payments/20/notify' && c.method === 'POST')).toBe(true),
     )
+    await userEvent.click(within(dialog).getByText('Close', { selector: 'button' }))
+
+    // A payment whose receipt already went out says so, and offers only "Send again".
+    await userEvent.click(screen.getAllByText('Individual')[0])
+    const sent = await screen.findByRole('dialog')
+    expect(await within(sent).findByText(/already been sent/)).toBeInTheDocument()
+    expect(within(sent).getByRole('link', { name: 'Send again on WhatsApp' })).toHaveClass('share-link')
+    expect(within(sent).getByRole('link', { name: 'Send again by SMS' })).toHaveClass('share-link')
+    expect(within(sent).getByText('Close', { selector: 'button' })).toHaveClass('primary')
   })
 })

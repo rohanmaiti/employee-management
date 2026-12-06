@@ -12,9 +12,11 @@ import {
   type SaveResult,
   type UpdateResult,
 } from '@/features/employees/api'
+import { useGroupsEnabled } from '@/features/auth/use-me'
+import { revealFirstError } from '@/features/employer/ui/hooks'
 import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
-import { useToast } from '@/features/employer/ui/panel'
+import { useErrorToast, useToast } from '@/features/employer/ui/panel'
 import { Avatar } from '@/features/employer/ui/shared'
 import { useGroups } from '@/features/groups/api'
 import { formatAadhaar, num, todayIso } from '@/lib/format'
@@ -46,8 +48,10 @@ export function EmployeeFormModal({
 }) {
   const { t } = useTranslation()
   const toast = useToast()
+  const toastError = useErrorToast()
   const navigate = useNavigate()
   const groups = useGroups()
+  const groupsEnabled = useGroupsEnabled()
   const add = useAddEmployee()
   const update = useUpdateEmployee(employee?.id ?? NaN)
   const isNew = !employee
@@ -70,6 +74,8 @@ export function EmployeeFormModal({
   const [otTouched, setOtTouched] = useState(own.ot !== '' && own.ot !== own.rate)
   const [work, setWork] = useState(own.work)
   const [joined, setJoined] = useState(todayIso())
+  // Off by default: a WhatsApp receipt is offered only once the employer says so.
+  const [hasWa, setHasWa] = useState(employee?.has_whatsapp ?? false)
   const [errors, setErrors] = useState<Set<string>>(new Set())
   const lookupSeq = useRef(0)
 
@@ -122,21 +128,26 @@ export function EmployeeFormModal({
   const save = async () => {
     const normalized = normPhone(phone)
     const digits = aadhaar.replace(/\D/g, '')
-    const bad = new Set<string>()
-    if (!normalized) bad.add('phone')
+    // Checked in the order the fields appear; the first problem names the message.
+    const problems: [field: string, message: string][] = []
+    const digitsOnly = phone.replace(/\D/g, '')
+    if (!digitsOnly) problems.push(['phone', 'phoneMissing'])
+    else if (!normalized) problems.push(['phone', 'phoneDigits'])
     if (!linking && canEditIdentity) {
-      if (!name.trim()) bad.add('name')
-      if (digits.length > 0 && digits.length !== 12) bad.add('aadhaar')
+      if (!name.trim()) problems.push(['name', 'nameMissing'])
+      if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) problems.push(['email', 'emailInvalid'])
+      if (digits.length > 0 && digits.length !== 12) problems.push(['aadhaar', 'aadhaarDigits'])
     }
     if (!group) {
-      if (!positive(rate)) bad.add('rate')
-      if (!positive(work) || Number(work) > 24) bad.add('work')
-      if (ot.trim() !== '' && !positive(ot)) bad.add('ot')
+      if (!positive(rate)) problems.push(['rate', rate.trim() ? 'rateInvalid' : 'rateMissing'])
+      if (ot.trim() !== '' && !positive(ot)) problems.push(['ot', 'otInvalid'])
+      if (!positive(work) || Number(work) > 24) problems.push(['work', 'workInvalid'])
     }
-    if (isNew && (!joined || joined > todayIso())) bad.add('joined')
-    setErrors(bad)
-    if (bad.size) {
-      toast(t('ep.form.fix'))
+    if (isNew && (!joined || joined > todayIso())) problems.push(['joined', 'joinedInvalid'])
+    setErrors(new Set(problems.map(([field]) => field)))
+    if (problems.length) {
+      toastError(t(`ep.err.${problems[0][1]}`))
+      revealFirstError()
       return
     }
 
@@ -152,6 +163,7 @@ export function EmployeeFormModal({
           ? await add.mutateAsync({
               employee_id: lookup.match.employee_id,
               phone: normalized!,
+              has_whatsapp: hasWa,
               ...terms,
               joined_at: joined,
             })
@@ -161,6 +173,7 @@ export function EmployeeFormModal({
               email: orNull(email),
               aadhaar_number: digits || null,
               language: 'en',
+              has_whatsapp: hasWa,
               ...terms,
               joined_at: joined,
             })
@@ -172,23 +185,25 @@ export function EmployeeFormModal({
           body.email = orNull(email)
           body.aadhaar_number = digits || null
         }
+        if (hasWa !== employee.has_whatsapp) body.has_whatsapp = hasWa
         const groupChanged = (employee.group_id ?? null) !== (group?.id ?? null)
         if (groupChanged) body.group_id = group?.id ?? null
         if (!group) Object.assign(body, { rate: terms.rate, ot_rate: otValue, work_hours: terms.work_hours })
         result = await update.mutateAsync(body)
       }
     } catch {
-      toast(t('common.saveError'))
+      toastError(t('common.saveError'))
       return
     }
 
     if (result.kind === 'conflict') {
       setErrors(new Set([result.conflict.field]))
-      toast(t(`employees.form.taken.${result.conflict.field}`))
+      toastError(t(`employees.form.taken.${result.conflict.field}`))
+      revealFirstError()
       return
     }
     if (result.kind === 'invalid') {
-      toast(t('ep.form.fix'))
+      toastError(t('ep.form.fix'))
       return
     }
     onClose()
@@ -256,13 +271,31 @@ export function EmployeeFormModal({
             className={err('phone')}
             id="f-phone"
             inputMode="numeric"
-            maxLength={11}
-            placeholder="98300 12345"
+            autoComplete="off"
+            maxLength={10}
+            placeholder="9830012345"
             value={phone}
             disabled={!canEditIdentity}
-            onChange={(e) => onPhone(e.target.value)}
+            onChange={(e) => onPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
           />
         </div>
+        <label className="switch-row" htmlFor="f-wa">
+          <span className="grow">
+            <b>{t('ep.form.waTitle')}</b>
+            <span className="hint" style={{ marginTop: 2, display: 'block' }}>
+              {t('ep.form.waHint')}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            id="f-wa"
+            checked={hasWa}
+            disabled={locked}
+            onChange={(e) => setHasWa(e.target.checked)}
+          />
+        </label>
       </div>
 
       {lookup.kind === 'mine' && (
@@ -372,23 +405,25 @@ export function EmployeeFormModal({
             <Icon name="coins" size={15} />
             {t('ep.form.termsTitle')}
           </h4>
-          <div className="field">
-            <label htmlFor="f-group">{t('ep.form.group')}</label>
-            <select
-              className="input"
-              id="f-group"
-              value={group ? groupId : ''}
-              onChange={(e) => pickGroup(e.target.value)}
-            >
-              <option value="">{t('ep.form.noGroupOwnTerms')}</option>
-              {groups.data?.map((g) => (
-                <option key={g.id} value={String(g.id)}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-grid three" style={{ marginTop: 14 }}>
+          {groupsEnabled && (
+            <div className="field">
+              <label htmlFor="f-group">{t('ep.form.group')}</label>
+              <select
+                className="input"
+                id="f-group"
+                value={group ? groupId : ''}
+                onChange={(e) => pickGroup(e.target.value)}
+              >
+                <option value="">{t('ep.form.noGroupOwnTerms')}</option>
+                {groups.data?.map((g) => (
+                  <option key={g.id} value={String(g.id)}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="form-grid three" style={groupsEnabled ? { marginTop: 14 } : undefined}>
             <div className="field">
               <label htmlFor="f-rate">
                 {lock}

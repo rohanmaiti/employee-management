@@ -1,11 +1,12 @@
 import { useDeferredValue, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { useEmployees } from '@/features/employees/api'
 import { useRelDate } from '@/features/employer/ui/hooks'
 import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
-import { useToast } from '@/features/employer/ui/panel'
+import { useErrorToast } from '@/features/employer/ui/panel'
 import { Avatar, Kpi, LoadError, Loading } from '@/features/employer/ui/shared'
 import { usePaymentFeed, usePaymentSummary, type FeedType } from '@/features/payments/api'
 import { BatchDetailModal, GroupAvatar, PaymentDetailModal } from '@/features/payments/detail-modals'
@@ -17,7 +18,7 @@ interface Picked {
   name: string
 }
 
-interface Filters {
+export interface Filters {
   from: string
   to: string
   min: string
@@ -35,6 +36,7 @@ export function PaymentsPage() {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage ?? 'en'
   const relDate = useRelDate()
+  const groupsEnabled = useGroupsEnabled()
   const [type, setType] = useState<FeedType>('all')
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -79,19 +81,42 @@ export function PaymentsPage() {
 
   const paidFoot = t('ep.pay.paymentsCount', { count: summary?.count_in_range ?? 0 })
   const items = feed.data?.items ?? []
+  const searchPh = groupsEnabled ? t('ep.pay.searchPh') : t('ep.pay.searchPhNoGroups')
+
+  // The applied filters, in their own row under the filter button and search.
+  const filterChips = chips.length > 0 && (
+    <div className="chips" style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)' }}>
+      {chips.map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          className="chip on"
+          onClick={removers[k]}
+          aria-label={t('ep.pay.removeFilter', { label })}
+        >
+          {label} <Icon name="x" size={13} />
+        </button>
+      ))}
+      <button type="button" className="chip" onClick={() => setFilters(NO_FILTERS)}>
+        {t('ep.pay.clearAll')}
+      </button>
+    </div>
+  )
 
   return (
-    <>
-      <div className="page-head">
+    <div className="fill-m">
+      <div className="page-head row-m">
         <div>
           <h1>{t('employer.nav.payments')}</h1>
           <p className="sub hide-m">{t('ep.pay.pageSub')}</p>
         </div>
         <div className="head-actions">
-          <button type="button" className="btn" onClick={() => setPaying({ mode: 'group' })}>
-            <Icon name="layers" size={16} />
-            {t('ep.pay.payAGroup')}
-          </button>
+          {groupsEnabled && (
+            <button type="button" className="btn" onClick={() => setPaying({ mode: 'group' })}>
+              <Icon name="layers" size={16} />
+              {t('ep.pay.payAGroup')}
+            </button>
+          )}
           <button type="button" className="btn primary" onClick={() => setPaying({})}>
             <Icon name="cash" size={16} />
             {t('ep.pay.title')}
@@ -102,7 +127,7 @@ export function PaymentsPage() {
         {t('ep.pay.totalPaid')} <b>{money(summary?.paid_in_range)}</b> · {t('ep.pay.totalDue')}{' '}
         <b>{money(summary?.due_total)}</b>
       </div>
-      <div className="kpis c3 hide-m">
+      <div className={groupsEnabled ? 'kpis c3 hide-m' : 'kpis hide-m'}>
         <Kpi
           label={t('ep.pay.totalPaid')}
           value={money(summary?.paid_in_range)}
@@ -117,16 +142,18 @@ export function PaymentsPage() {
           icon="hourglass"
           tone="amber"
         />
-        <Kpi
-          label={t('ep.pay.groupPayouts')}
-          value={summary?.batch_count ?? 0}
-          foot={t('ep.pay.viaGroups', { amount: money(summary?.paid_via_groups) })}
-          icon="layers"
-          tone="violet"
-        />
+        {groupsEnabled && (
+          <Kpi
+            label={t('ep.pay.groupPayouts')}
+            value={summary?.batch_count ?? 0}
+            foot={t('ep.pay.viaGroups', { amount: money(summary?.paid_via_groups) })}
+            icon="layers"
+            tone="violet"
+          />
+        )}
       </div>
       <section className="card flat-m">
-        <div className="toolbar pay-tools">
+        <div className={groupsEnabled ? 'toolbar pay-tools' : 'toolbar pay-tools one-row'}>
           <button type="button" className="btn" onClick={() => setFiltering(true)}>
             <Icon name="filter" size={16} />
             {t('ep.pay.filters')}
@@ -139,56 +166,38 @@ export function PaymentsPage() {
               </>
             )}
           </button>
-          <div className="seg">
-            {(
-              [
-                ['all', t('ep.pay.all')],
-                ['individual', t('ep.pay.individual')],
-                ['group', t('ep.pay.group')],
-              ] as [FeedType, string][]
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={type === k ? 'on' : ''}
-                onClick={() => setType(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {groupsEnabled && (
+            <div className="seg">
+              {(
+                [
+                  ['all', t('ep.pay.all')],
+                  ['individual', t('ep.pay.individual')],
+                  ['group', t('ep.pay.group')],
+                ] as [FeedType, string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={type === k ? 'on' : ''}
+                  onClick={() => setType(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="search">
             <Icon name="search" size={16} />
             <input
               className="input"
-              placeholder={t('ep.pay.searchPh')}
-              aria-label={t('ep.pay.searchPh')}
+              placeholder={searchPh}
+              aria-label={searchPh}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
         </div>
-        {chips.length > 0 && (
-          <div
-            className="chips"
-            style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)' }}
-          >
-            {chips.map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className="chip on"
-                onClick={removers[k]}
-                aria-label={t('ep.pay.removeFilter', { label })}
-              >
-                {label} <Icon name="x" size={13} />
-              </button>
-            ))}
-            <button type="button" className="chip" onClick={() => setFilters(NO_FILTERS)}>
-              {t('ep.pay.clearAll')}
-            </button>
-          </div>
-        )}
+        {filterChips}
         {feed.isError ? (
           <LoadError />
         ) : !feed.data ? (
@@ -214,13 +223,13 @@ export function PaymentsPage() {
               <span>{t('ep.pay.mName')}</span>
               <span>{t('ep.pay.amount')}</span>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap scroll-m">
               <table className="table list-m">
                 <thead>
                   <tr>
                     <th>{t('ep.pay.colPaidTo')}</th>
                     <th>{t('ep.pay.date')}</th>
-                    <th>{t('ep.pay.type')}</th>
+                    {groupsEnabled && <th>{t('ep.pay.type')}</th>}
                     <th>{t('ep.pay.note')}</th>
                     <th className="r">{t('ep.pay.amount')}</th>
                   </tr>
@@ -239,16 +248,19 @@ export function PaymentsPage() {
                             <div style={{ minWidth: 0 }}>
                               <div className="nm">{it.employment.name}</div>
                               <div className="m-meta">
-                                {relDate(it.date)} · {t('ep.pay.individual')}
+                                {relDate(it.date)}
+                                {groupsEnabled && ` · ${t('ep.pay.individual')}`}
                                 {it.note ? ` · ${it.note}` : ''}
                               </div>
                             </div>
                           </div>
                         </td>
                         <td>{relDate(it.date)}</td>
-                        <td>
-                          <span className="pill brand">{t('ep.pay.individual')}</span>
-                        </td>
+                        {groupsEnabled && (
+                          <td>
+                            <span className="pill brand">{t('ep.pay.individual')}</span>
+                          </td>
+                        )}
                         <td className="small">{it.note || '—'}</td>
                         <td className="r amt c-end">{money(it.amount)}</td>
                       </tr>
@@ -275,9 +287,11 @@ export function PaymentsPage() {
                           </div>
                         </td>
                         <td>{relDate(it.date)}</td>
-                        <td>
-                          <span className="pill violet">{t('ep.pay.group')}</span>
-                        </td>
+                        {groupsEnabled && (
+                          <td>
+                            <span className="pill violet">{t('ep.pay.group')}</span>
+                          </td>
+                        )}
                         <td className="small">{it.note || '—'}</td>
                         <td className="r amt c-end">{money(it.amount)}</td>
                       </tr>
@@ -285,18 +299,6 @@ export function PaymentsPage() {
                   )}
                 </tbody>
               </table>
-            </div>
-            <div className="tfoot-total">
-              <span>
-                {t('ep.pay.total')}{' '}
-                <span className="muted" style={{ fontWeight: 550 }}>
-                  · {t('ep.pay.paymentsCount', { count: feed.data.count })}
-                </span>
-                <span className="due-line">
-                  {t('ep.pay.totalDue')}: <b>{money(feed.data.due_amount)}</b>
-                </span>
-              </span>
-              <span className="amt">{money(feed.data.total_amount)}</span>
             </div>
           </>
         )}
@@ -318,42 +320,53 @@ export function PaymentsPage() {
       {detail?.kind === 'batch' && (
         <BatchDetailModal id={detail.id} onClose={() => setDetail(null)} />
       )}
-    </>
+    </div>
   )
 }
 
 const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/
+/** What an amount field may hold while typing: digits, then at most one "." and 2 decimals. */
+const AMOUNT_TYPING = /^\d{0,10}(\.\d{0,2})?$/
 
-/** "Filter payments" (design: openPayFilters). */
-function FiltersModal({
+/**
+ * "Filter payments" (design: openPayFilters). The employee profile uses it without the
+ * "includes" people picker (`withPeople={false}`): it is one person's payments already.
+ */
+export function FiltersModal({
   initial,
   onApply,
   onClose,
+  withPeople = true,
 }: {
   initial: Filters
   onApply: (f: Filters) => void
   onClose: () => void
+  withPeople?: boolean
 }) {
   const { t } = useTranslation()
-  const toast = useToast()
+  const toastError = useErrorToast()
   const today = todayIso()
   const [f, setF] = useState(initial)
-  const [q, setQ] = useState('')
-  const people = useEmployees({ pageSize: 100 }).data?.items ?? []
-  const shown = people.filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
-  const isOn = (id: number) => f.emps.some((e) => e.id === id)
+
+  // Amount fields take numbers only: anything else typed or pasted is ignored
+  // (commas and spaces in a pasted "1,000" are dropped).
+  const setAmount = (key: 'min' | 'max', raw: string) => {
+    const value = raw.replace(/[,\s]/g, '')
+    if (AMOUNT_TYPING.test(value)) setF({ ...f, [key]: value })
+  }
 
   const apply = () => {
     const next = { ...f, min: f.min.trim(), max: f.max.trim() }
-    if (next.from && next.to && next.from > next.to) return toast(t('ep.pay.fromBeforeTo'))
+    if (next.from && next.to && next.from > next.to) return toastError(t('ep.pay.fromBeforeTo'))
     if ((next.min && !AMOUNT.test(next.min)) || (next.max && !AMOUNT.test(next.max)))
-      return toast(t('ep.pay.invalidAmount'))
+      return toastError(t('ep.pay.invalidAmount'))
     onApply(next)
   }
 
   return (
     <Modal
       title={t('ep.pay.filterTitle')}
+      size="tall"
       onClose={onClose}
       foot={
         <>
@@ -372,7 +385,7 @@ function FiltersModal({
           <Icon name="calendar" size={15} />
           {t('ep.pay.dateRange')}
         </h4>
-        <div className="form-grid">
+        <div className="form-grid pair">
           <div className="field">
             <label htmlFor="pf-from">{t('ep.pay.from')}</label>
             <input
@@ -402,7 +415,7 @@ function FiltersModal({
           <Icon name="coins" size={15} />
           {t('ep.pay.amountRange')}
         </h4>
-        <div className="form-grid">
+        <div className="form-grid pair">
           <div className="field">
             <label htmlFor="pf-min">{t('ep.pay.minimum')}</label>
             <div className="input-group">
@@ -413,7 +426,7 @@ function FiltersModal({
                 inputMode="decimal"
                 placeholder="0"
                 value={f.min}
-                onChange={(e) => setF({ ...f, min: e.target.value })}
+                onChange={(e) => setAmount('min', e.target.value)}
               />
             </div>
           </div>
@@ -427,59 +440,74 @@ function FiltersModal({
                 inputMode="decimal"
                 placeholder={t('ep.pay.any')}
                 value={f.max}
-                onChange={(e) => setF({ ...f, max: e.target.value })}
+                onChange={(e) => setAmount('max', e.target.value)}
               />
             </div>
           </div>
         </div>
       </div>
-      <div className="form-section">
-        <h4>
-          <Icon name="users" size={15} />
-          {t('ep.pay.includes')}
-        </h4>
-        <div className="picker">
-          <div className="search">
-            <Icon name="search" size={16} />
-            <input
-              className="input"
-              placeholder={t('ep.pay.searchEmployees')}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-          <div
-            className="member-pick"
-            style={{ border: 0, borderRadius: 0, maxHeight: 220 }}
-          >
-            {shown.map((e) => (
-              <label key={e.id}>
-                <input
-                  type="checkbox"
-                  className="cb"
-                  checked={isOn(e.id)}
-                  onChange={(ev) =>
-                    setF({
-                      ...f,
-                      emps: ev.target.checked
-                        ? [...f.emps, { id: e.id, name: e.name }]
-                        : f.emps.filter((x) => x.id !== e.id),
-                    })
-                  }
-                />
-                <Avatar name={e.name} size="sm" />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <b>{e.name}</b>
+      {withPeople && <IncludesSection f={f} setF={setF} />}
+    </Modal>
+  )
+}
+
+/** The filter's "Includes" section: pick employees to show payments for. */
+function IncludesSection({ f, setF }: { f: Filters; setF: (f: Filters) => void }) {
+  const { t } = useTranslation()
+  const groupsEnabled = useGroupsEnabled()
+  const [q, setQ] = useState('')
+  const people = useEmployees({ pageSize: 100 }).data?.items ?? []
+  const shown = people.filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const isOn = (id: number) => f.emps.some((e) => e.id === id)
+  return (
+    <div className="form-section">
+      <h4>
+        <Icon name="users" size={15} />
+        {t('ep.pay.includes')}
+      </h4>
+      <div className="picker">
+        <div className="search">
+          <Icon name="search" size={16} />
+          <input
+            className="input"
+            placeholder={t('ep.pay.searchEmployees')}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div
+          className="member-pick"
+          style={{ border: 0, borderRadius: 0, maxHeight: 220 }}
+        >
+          {shown.map((e) => (
+            <label key={e.id}>
+              <input
+                type="checkbox"
+                className="cb"
+                checked={isOn(e.id)}
+                onChange={(ev) =>
+                  setF({
+                    ...f,
+                    emps: ev.target.checked
+                      ? [...f.emps, { id: e.id, name: e.name }]
+                      : f.emps.filter((x) => x.id !== e.id),
+                  })
+                }
+              />
+              <Avatar name={e.name} size="sm" />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b>{e.name}</b>
+                {groupsEnabled && (
                   <span className="small muted" style={{ display: 'block' }}>
                     {e.effective_terms.group?.name ?? t('ep.noGroup')}
                   </span>
-                </span>
-              </label>
-            ))}
-          </div>
+                )}
+              </span>
+            </label>
+          ))}
         </div>
-        <div className="hint">{t('ep.pay.includesHint')}</div>
       </div>
-    </Modal>
+      <div className="hint">{t('ep.pay.includesHint')}</div>
+    </div>
   )
 }

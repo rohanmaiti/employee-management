@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
 import { Avatar, LoadError, Loading } from '@/features/employer/ui/shared'
-import { useBatchDetail, usePaymentDetail } from '@/features/payments/api'
+import { useBatchDetail, usePaymentDetail, type Notification } from '@/features/payments/api'
 import {
   EmailReceipt,
   ReceiptMark,
@@ -13,10 +14,15 @@ import {
 } from '@/features/payments/receipts'
 import { formatPhone, money, niceDate } from '@/lib/format'
 
+/** True once the receipt email has gone out: the employee already has it. */
+const receiptSent = (list: Notification[] | undefined) =>
+  list?.some((n) => n.channel === 'email' && n.status === 'sent') ?? false
+
+/** Close is the filled button: on a past payment, closing is the expected next step. */
 function CloseFoot({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   return (
-    <button type="button" className="btn" onClick={onClose}>
+    <button type="button" className="btn primary" onClick={onClose}>
       {t('ep.close')}
     </button>
   )
@@ -26,6 +32,7 @@ function CloseFoot({ onClose }: { onClose: () => void }) {
 export function PaymentDetailModal({ id, onClose }: { id: number; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage ?? 'en'
+  const groupsEnabled = useGroupsEnabled()
   const query = usePaymentDetail(id)
   const p = query.data
   return (
@@ -50,10 +57,14 @@ export function PaymentDetailModal({ id, onClose }: { id: number; onClose: () =>
             </div>
           </div>
           <dl className="summary">
-            <dt>{t('ep.pay.type')}</dt>
-            <dd>
-              {p.batch ? t('ep.pay.groupOf', { name: p.batch.group_name }) : t('ep.pay.individual')}
-            </dd>
+            {(p.batch || groupsEnabled) && (
+              <>
+                <dt>{t('ep.pay.type')}</dt>
+                <dd>
+                  {p.batch ? t('ep.pay.groupOf', { name: p.batch.group_name }) : t('ep.pay.individual')}
+                </dd>
+              </>
+            )}
             <dt>{t('ep.pay.method')}</dt>
             <dd>{t('ep.pay.cash')}</dd>
             <dt>{t('ep.pay.date')}</dt>
@@ -71,11 +82,21 @@ export function PaymentDetailModal({ id, onClose }: { id: number; onClose: () =>
           </dl>
           <div className="receipt-block" style={{ marginTop: 16 }}>
             <h4>{t('ep.receipt.title')}</h4>
-            <EmailReceipt paymentId={p.id} notifications={p.notifications} />
-            <div className="share-row">
-              <WhatsAppButton url={p.whatsapp_url} />
-              <SmsButton url={p.sms_url} />
+            {/* Sending again is possible but not encouraged: small text links right under the
+                heading, away from the footer, so Close stays the obvious next tap. */}
+            <div className="share-links">
+              <span>
+                {t(receiptSent(p.notifications) ? 'ep.receipt.sendAgainLead' : 'ep.receipt.sendLead')}
+              </span>
+              {p.whatsapp_url && (
+                <WhatsAppButton quiet again={receiptSent(p.notifications)} url={p.whatsapp_url} />
+              )}
+              <SmsButton quiet again={receiptSent(p.notifications)} url={p.sms_url} />
             </div>
+            <EmailReceipt paymentId={p.id} notifications={p.notifications} />
+            {receiptSent(p.notifications) && (
+              <p className="receipt-hint">{t('ep.receipt.alreadySent')}</p>
+            )}
           </div>
         </>
       )}

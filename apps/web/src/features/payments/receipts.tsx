@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Icon } from '@/features/employer/ui/icon'
-import { useToast } from '@/features/employer/ui/panel'
+import { useErrorToast } from '@/features/employer/ui/panel'
 import { useResendReceipt, type Notification } from '@/features/payments/api'
 
 /** The server's English reasons, as translation keys. */
@@ -43,7 +43,7 @@ export function EmailReceipt({
 }) {
   const { t } = useTranslation()
   const text = useReceiptText()
-  const toast = useToast()
+  const toastError = useErrorToast()
   const resend = useResendReceipt()
   const n = emailOf(notifications)
   const status = n?.status ?? 'skipped'
@@ -60,9 +60,9 @@ export function EmailReceipt({
             resend.mutate(paymentId, {
               onSuccess: (rows) => {
                 const again = emailOf(rows)
-                if (again?.status === 'skipped') toast(text(again))
+                if (again?.status === 'skipped') toastError(text(again))
               },
-              onError: () => toast(t('common.saveError')),
+              onError: () => toastError(t('common.saveError')),
             })
           }
         >
@@ -91,23 +91,55 @@ type ShareProps = {
   tapped?: boolean
   onTap?: () => void
   compact?: boolean
+  /** Filled in the channel's colour: the one main action on a screen. Outlined otherwise. */
+  solid?: boolean
+  /** A small text link ("WhatsApp", "SMS") instead of a button: on a payment opened later,
+   *  where Close is the main action. Its accessible name stays the full sentence. */
+  quiet?: boolean
+  /** The receipt already went out: "Send again …", so it reads as a repeat. */
+  again?: boolean
   label?: string
 }
 
 const SHARE = {
-  wa: { icon: 'chat', full: 'wa', done: 'waSent', short: 'waShort' },
-  sms: { icon: 'sms', full: 'sms', done: 'smsSent', short: 'smsShort' },
+  wa: { icon: 'chat', full: 'wa', done: 'waSent', short: 'waShort', again: 'waAgain' },
+  sms: { icon: 'sms', full: 'sms', done: 'smsSent', short: 'smsShort', again: 'smsAgain' },
 } as const
 
-function ShareButton({ kind, url, tapped, onTap, compact, label }: ShareProps & { kind: 'wa' | 'sms' }) {
+function ShareButton({
+  kind,
+  url,
+  tapped,
+  onTap,
+  compact,
+  solid,
+  quiet,
+  again,
+  label,
+}: ShareProps & { kind: 'wa' | 'sms' }) {
   const { t } = useTranslation()
   const k = SHARE[kind]
   const text = tapped
     ? t(compact ? 'ep.receipt.waSentShort' : `ep.receipt.${k.done}`)
-    : t(`ep.receipt.${compact ? k.short : k.full}`)
+    : t(`ep.receipt.${compact ? k.short : again ? k.again : k.full}`)
+  const size = compact ? 'sm' : solid ? '' : 'block'
+  if (quiet) {
+    return (
+      <a
+        className={`share-link ${kind}`}
+        href={url}
+        {...(kind === 'wa' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        onClick={onTap}
+        aria-label={label ?? t(`ep.receipt.${again ? k.again : k.full}`)}
+      >
+        <Icon name={k.icon} size={14} />
+        {t(`ep.receipt.${k.short}`)}
+      </a>
+    )
+  }
   return (
     <a
-      className={`btn ${kind} ${compact ? 'sm' : 'block'} ${tapped ? 'tapped' : ''}`}
+      className={`btn ${kind} ${size} ${solid ? 'solid' : ''} ${tapped ? 'tapped' : ''}`}
       href={url}
       // wa.me is a web page; sms: hands straight to the phone's Messages app.
       {...(kind === 'wa' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -139,7 +171,7 @@ export function RowResend({
   notifications: Notification[] | undefined
 }) {
   const { t } = useTranslation()
-  const toast = useToast()
+  const toastError = useErrorToast()
   const resend = useResendReceipt()
   if (emailOf(notifications)?.status !== 'failed') return null
   return (
@@ -149,7 +181,7 @@ export function RowResend({
       disabled={resend.isPending}
       onClick={(e) => {
         e.stopPropagation()
-        resend.mutate(paymentId, { onError: () => toast(t('common.saveError')) })
+        resend.mutate(paymentId, { onError: () => toastError(t('common.saveError')) })
       }}
     >
       <Icon name="refresh" size={13} />
