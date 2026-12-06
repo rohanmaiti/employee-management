@@ -214,6 +214,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Groups */
+        get: operations["list_groups_api_v1_groups_get"];
+        put?: never;
+        /**
+         * Create Group
+         * @description Create a group, optionally with members (who then lose their own terms).
+         */
+        post: operations["create_group_api_v1_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Group Detail */
+        get: operations["get_group_detail_api_v1_groups__group_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Group
+         * @description Edit the group. New terms apply to every member from their next attendance.
+         */
+        patch: operations["update_group_api_v1_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Events
+         * @description Settings history, newest first.
+         */
+        get: operations["group_events_api_v1_groups__group_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Members
+         * @description Add members. Their own terms are cleared; they are paid the group's terms.
+         */
+        post: operations["add_members_api_v1_groups__group_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/members/{employment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description Take someone out of the group. They keep the group's current terms as their own.
+         */
+        delete: operations["remove_member_api_v1_groups__group_id__members__employment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Up to 6 employees (by name; 3+ digits also match phones) and 3 groups (by name).
+         */
+        get: operations["search_api_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -475,6 +597,151 @@ export interface components {
             /** Work Hours */
             work_hours?: number | string | null;
         };
+        /** GroupCreate */
+        GroupCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "#0ea5e9" | "#8b5cf6" | "#f59e0b" | "#e11d48" | "#10b981" | "#6366f1" | "#f97316" | "#64748b";
+            /** Rate */
+            rate: number | string;
+            /** Ot Rate */
+            ot_rate?: number | string | null;
+            /** Work Hours */
+            work_hours: number | string;
+            /**
+             * Employment Ids
+             * @default []
+             */
+            employment_ids: number[];
+        };
+        /** GroupDetail */
+        GroupDetail: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Rate */
+            rate: string;
+            /** Ot Rate */
+            ot_rate: string | null;
+            /** Work Hours */
+            work_hours: string;
+            /**
+             * Created On
+             * Format: date
+             */
+            created_on: string;
+            /** Member Count */
+            member_count: number;
+            kpis: components["schemas"]["GroupKpis"];
+            /** Members */
+            members: components["schemas"]["GroupMember"][];
+        };
+        /**
+         * GroupEventOut
+         * @description One settings-history entry. The UI words the title from `kind` and `action`.
+         */
+        GroupEventOut: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "created" | "update" | "members";
+            /** Action */
+            action: ("added" | "removed") | null;
+            /** Names */
+            names: string[];
+            /** Changes */
+            changes: components["schemas"]["TermChange"][];
+            /**
+             * Created On
+             * Format: date
+             */
+            created_on: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** GroupKpis */
+        GroupKpis: {
+            /** Member Count */
+            member_count: number;
+            /** Paid All Time */
+            paid_all_time: string;
+            /** Paid This Month */
+            paid_this_month: string;
+            /** Pending Total */
+            pending_total: string;
+            /** Overpaid Total */
+            overpaid_total: string;
+        };
+        /** GroupListItem */
+        GroupListItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Rate */
+            rate: string;
+            /** Ot Rate */
+            ot_rate: string | null;
+            /** Work Hours */
+            work_hours: string;
+            /**
+             * Created On
+             * Format: date
+             */
+            created_on: string;
+            /** Member Count */
+            member_count: number;
+            /** Member Preview */
+            member_preview: components["schemas"]["MemberPreview"][];
+            /** Due Total */
+            due_total: string;
+        };
+        /** GroupMember */
+        GroupMember: {
+            /** Employment Id */
+            employment_id: number;
+            /** Name */
+            name: string;
+            /** Balance */
+            balance: string;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Rate */
+            rate: string;
+            /** Ot Rate */
+            ot_rate: string | null;
+            /** Work Hours */
+            work_hours: string;
+            /**
+             * Created On
+             * Format: date
+             */
+            created_on: string;
+            /** Member Count */
+            member_count: number;
+        };
         /** GroupRef */
         GroupRef: {
             /** Id */
@@ -483,6 +750,22 @@ export interface components {
             name: string;
             /** Color */
             color: string;
+        };
+        /**
+         * GroupUpdate
+         * @description Fields left out are unchanged; `ot_rate: null` means "same as rate".
+         */
+        GroupUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: ("#0ea5e9" | "#8b5cf6" | "#f59e0b" | "#e11d48" | "#10b981" | "#6366f1" | "#f97316" | "#64748b") | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Ot Rate */
+            ot_rate?: number | string | null;
+            /** Work Hours */
+            work_hours?: number | string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -511,6 +794,60 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "bn";
+        };
+        /** MemberPreview */
+        MemberPreview: {
+            /** Employment Id */
+            employment_id: number;
+            /** Name */
+            name: string;
+        };
+        /** MembersAdd */
+        MembersAdd: {
+            /** Employment Ids */
+            employment_ids: number[];
+        };
+        /** SearchEmployee */
+        SearchEmployee: {
+            /** Employment Id */
+            employment_id: number;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Group Name */
+            group_name: string | null;
+            /** Balance */
+            balance: string;
+        };
+        /** SearchGroup */
+        SearchGroup: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Member Count */
+            member_count: number;
+            /** Rate */
+            rate: string;
+        };
+        /** SearchResult */
+        SearchResult: {
+            /** Employees */
+            employees: components["schemas"]["SearchEmployee"][];
+            /** Groups */
+            groups: components["schemas"]["SearchGroup"][];
+        };
+        /** TermChange */
+        TermChange: {
+            /** Field */
+            field: string;
+            /** From */
+            from: string | null;
+            /** To */
+            to: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -934,6 +1271,315 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupListItem"][];
+                };
+            };
+        };
+    };
+    create_group_api_v1_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description No such group or employee for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name taken, or an employee is already in a group */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_group_detail_api_v1_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupDetail"];
+                };
+            };
+            /** @description No such group or employee for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_group_api_v1_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description No such group or employee for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name taken, or an employee is already in a group */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_events_api_v1_groups__group_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupEventOut"][];
+                };
+            };
+            /** @description No such group or employee for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_members_api_v1_groups__group_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembersAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description No such group or employee for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name taken, or an employee is already in a group */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_api_v1_groups__group_id__members__employment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or employee for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"];
+                };
             };
             /** @description Validation Error */
             422: {

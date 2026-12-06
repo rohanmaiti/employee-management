@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.routers import auth, employees
+from app.routers import auth, employees, groups, search
 
 settings = get_settings()
 
@@ -50,5 +50,7 @@ def health(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
 
 api.include_router(auth.router)
 api.include_router(employees.router)
+api.include_router(groups.router)
+api.include_router(search.router)
 
 app.include_router(api)
