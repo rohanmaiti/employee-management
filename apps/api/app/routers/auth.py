@@ -1,13 +1,13 @@
 """Employer sign-in with Google, plus /auth/me and /auth/logout."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ from app.core.db import get_db
 from app.core.emails import normalize_email
 from app.core.security import get_current_employer, sign_in, sign_out
 from app.models import Employer, EmployerAllowlist
+from app.schemas.employees import Phone
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -38,6 +39,27 @@ class Me(BaseModel):
     name: str
     language: Literal["en", "bn"]
     enable_group_features: bool
+    company_name: str
+    first_name: str
+    last_name: str
+    phone: str | None
+
+
+LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
+
+
+class ProfileUpdate(BaseModel):
+    """PATCH /auth/me: only the fields sent are changed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    company_name: LongText | None = None
+    first_name: ShortText | None = None
+    last_name: ShortText | None = None
+    # Empty string clears the number.
+    phone: Phone | Literal[""] | None = Field(default=None)
+    language: Literal["en", "bn"] | None = None
 
 
 def _web_redirect(path: str, **query: str) -> RedirectResponse:
@@ -106,9 +128,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)) -> Re
     return _web_redirect("/employer")
 
 
-@router.get("/me", responses={401: {"description": "Not signed in"}})
-def me(employer: Employer = Depends(get_current_employer)) -> Me:
-    """The signed-in user and their role."""
+def _me(employer: Employer) -> Me:
     return Me(
         role="employer",
         id=employer.id,
@@ -116,7 +136,41 @@ def me(employer: Employer = Depends(get_current_employer)) -> Me:
         name=employer.name,
         language=employer.language,  # type: ignore[arg-type]
         enable_group_features=employer.enable_group_features,
+        company_name=employer.company_name,
+        first_name=employer.first_name,
+        last_name=employer.last_name,
+        phone=employer.phone,
     )
+
+
+@router.get("/me", responses={401: {"description": "Not signed in"}})
+def me(employer: Employer = Depends(get_current_employer)) -> Me:
+    """The signed-in user and their role."""
+    return _me(employer)
+
+
+@router.patch(
+    "/me",
+    responses={401: {"description": "Not signed in"}, 422: {"description": "Invalid field"}},
+)
+def update_me(
+    body: ProfileUpdate,
+    employer: Employer = Depends(get_current_employer),
+    db: Session = Depends(get_db),
+) -> Me:
+    """Update the signed-in employer's own profile: company, name, phone and language."""
+    fields = body.model_dump(exclude_unset=True)
+    for key in ("company_name", "first_name", "last_name", "language"):
+        if fields.get(key) is not None:
+            setattr(employer, key, fields[key])
+    if "phone" in fields:
+        employer.phone = fields["phone"] or None
+    if "first_name" in fields or "last_name" in fields:
+        full = f"{employer.first_name} {employer.last_name}".strip()
+        if full:
+            employer.name = full
+    db.commit()
+    return _me(employer)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

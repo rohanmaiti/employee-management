@@ -29,6 +29,12 @@ class Employer(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True)
     name: Mapped[str] = mapped_column(String(200), default="")
+    # Filled in by the employer on their profile page. `name` follows first + last once set.
+    company_name: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    first_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    last_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # E.164. Never log it.
+    phone: Mapped[str | None] = mapped_column(String(20))
     language: Mapped[str] = mapped_column(String(2), default="en", server_default="en")
     # Set by an admin through the CLI. Off hides groups and group payouts for this employer.
     enable_group_features: Mapped[bool] = mapped_column(

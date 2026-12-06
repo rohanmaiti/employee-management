@@ -23,7 +23,7 @@ TODAY = "/api/v1/attendance/today"
 SignIn = Callable[[str], TestClient]
 
 
-def receipt(balance: str, language: str = "en") -> Receipt:
+def receipt(balance: str, language: str = "en", company_name: str = "") -> Receipt:
     return Receipt(
         employer_name="Kaaj Builders",
         employee_name="Ravi",
@@ -32,6 +32,7 @@ def receipt(balance: str, language: str = "en") -> Receipt:
         method="cash",
         balance=Decimal(balance),
         language=language,
+        company_name=company_name,
     )
 
 
@@ -45,6 +46,14 @@ def test_receipt_in_english() -> None:
     assert "Still due to you: ₹250.50" in body
     assert "Paid in advance: ₹300" in receipt_text(receipt("-300"))[1]
     assert "You are fully paid." in receipt_text(receipt("0"))[1]
+    assert body.endswith("Still due to you: ₹250.50\n\nThank you.")
+
+
+def test_receipt_puts_the_company_above_the_thanks() -> None:
+    _, body = receipt_text(receipt("0", company_name="  Maiti Traders "))
+    assert body.endswith("You are fully paid.\n\nMaiti Traders\nThank you.")
+    _, body = receipt_text(receipt("0", "bn", company_name="Maiti Traders"))
+    assert body.endswith("\n\nMaiti Traders\nধন্যবাদ।")
 
 
 def test_receipt_in_bengali() -> None:
@@ -227,6 +236,14 @@ def test_sms_link_is_encoded(a: TestClient) -> None:
     assert body == parse_qs(urlparse(saved["whatsapp_url"]).query)["text"][0]
     detail = a.get(f"{PAYMENTS}/{saved['payment']['id']}").json()
     assert detail["sms_url"] == sms
+
+
+def test_receipt_signs_off_with_the_company(a: TestClient) -> None:
+    ravi = employee(a, "Ravi", "9876543210", language="en")
+    body = lambda saved: parse_qs(urlparse(saved["sms_url"]).query)["body"][0]  # noqa: E731
+    assert body(pay(a, ravi["id"], "100")).endswith("\n\nThank you.")
+    assert a.patch("/api/v1/auth/me", json={"company_name": "Maiti Traders"}).status_code == 200
+    assert body(pay(a, ravi["id"], "100")).endswith("\n\nMaiti Traders\nThank you.")
 
 
 def test_other_employer_cannot_resend(a: TestClient, employer_client: SignIn) -> None:

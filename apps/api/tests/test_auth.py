@@ -61,6 +61,10 @@ def test_allowlisted_email_signs_in(
         "name": "The Boss",
         "language": "en",
         "enable_group_features": True,
+        "company_name": "",
+        "first_name": "",
+        "last_name": "",
+        "phone": None,
     }
 
 
@@ -180,3 +184,45 @@ def test_login_without_google_config_is_503(
 ) -> None:
     monkeypatch.setattr(auth.settings, "google_client_id", "")
     assert client.get("/api/v1/auth/google/login").status_code == 503
+
+
+def test_update_profile(client: TestClient, db: Session, google: dict, allowlisted: None) -> None:
+    callback(client)
+    response = client.patch(
+        "/api/v1/auth/me",
+        json={
+            "company_name": " Maiti Traders ",
+            "first_name": "Rohan",
+            "last_name": "Maiti",
+            "phone": "98300 12345",
+            "language": "bn",
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["company_name"] == "Maiti Traders"
+    assert body["name"] == "Rohan Maiti"
+    assert body["phone"] == "+919830012345"
+    assert body["language"] == "bn"
+
+    # Only the fields sent change; an empty phone clears it.
+    response = client.patch("/api/v1/auth/me", json={"phone": ""})
+    assert response.json()["phone"] is None
+    assert response.json()["company_name"] == "Maiti Traders"
+    employer = db.scalars(select(Employer).filter_by(email=ALLOWED)).one()
+    assert employer.first_name == "Rohan"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"phone": "12345"}, {"language": "fr"}, {"first_name": "x" * 101}, {"email": "a@b.co"}],
+)
+def test_update_profile_rejects_bad_fields(
+    client: TestClient, google: dict, allowlisted: None, body: dict
+) -> None:
+    callback(client)
+    assert client.patch("/api/v1/auth/me", json=body).status_code == 422
+
+
+def test_update_profile_without_session_is_401(client: TestClient) -> None:
+    assert client.patch("/api/v1/auth/me", json={"first_name": "X"}).status_code == 401

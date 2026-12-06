@@ -52,6 +52,8 @@ class Receipt:
     # After this payment. Positive: still due; negative: an advance (overpaid).
     balance: Decimal
     language: str  # "en" | "bn"
+    # The employer's company, if they set one: printed on its own line above the thanks.
+    company_name: str = ""
 
 
 def money(value: Decimal) -> str:
@@ -70,6 +72,7 @@ def receipt_text(receipt: Receipt) -> tuple[str, str]:
     lang = r.language if r.language in MONTHS else "en"
     method = METHODS[lang].get(r.method, r.method)
     when = _date(r.paid_on, lang)
+    company = f"{r.company_name.strip()}\n" if r.company_name.strip() else ""
     if lang == "bn":
         if r.balance > 0:
             balance = f"বাকি পাওনা: {money(r.balance)}"
@@ -82,7 +85,7 @@ def receipt_text(receipt: Receipt) -> tuple[str, str]:
             f"নমস্কার {r.employee_name},\n\n"
             f"{r.employer_name} আপনাকে {when} তারিখে {money(r.amount)} দিয়েছেন ({method})।\n"
             f"{balance}\n\n"
-            "ধন্যবাদ।"
+            f"{company}ধন্যবাদ।"
         )
     else:
         if r.balance > 0:
@@ -96,7 +99,7 @@ def receipt_text(receipt: Receipt) -> tuple[str, str]:
             f"Hello {r.employee_name},\n\n"
             f"{r.employer_name} paid you {money(r.amount)} on {when} ({method}).\n"
             f"{balance}\n\n"
-            "Thank you."
+            f"{company}Thank you."
         )
     return subject, body
 
@@ -113,6 +116,7 @@ def build_receipt(db: Session, payment: Payment) -> Receipt:
         method=payment.method.value,
         balance=ledger.balance_after(db, payment),
         language=employee.language,
+        company_name=(employer.company_name if employer else "") or "",
     )
 
 
