@@ -386,6 +386,7 @@ Large modal; a bottom sheet on mobile. Title "Pay now", with the sub line "Cash 
 - **Payments** are immutable and the method is the `cash` enum. A group payout creates one `payment_batches` row plus one `payments` row per included member.
 - **"Today"** uses the Asia/Kolkata date. Attendance writes for any other date are rejected.
 - **Tenant isolation:** every query is scoped by `employer_id` through employments and groups. Another employer's id returns **404**.
+- **Group features** can be turned off per employer by an admin (`employers.enable_group_features`, CLI only; see `revised-plan.md` §5). When off, every group route and action is **404**, `/auth/me` reports `enable_group_features: false`, and the UI drops the Groups tab (§4.5–4.7), the group filter, column and picker (§4.2, 4.3, 4.8), the profile's group chip (§4.4), "Pay a group", the group-payouts KPI and the "Group" feed filter (§4.9, 4.10). Past group payouts still render in payment history.
 - **Phones** are E.164; **emails** are lower-cased. Never log phone numbers or Aadhaar digits.
 - **Aadhaar** is stored in full, encrypted at rest (D8). API responses include `aadhaar_masked` (`XXXX XXXX 1234`) everywhere; only the profile detail also returns `aadhaar_number`, which the UI reveals with **Show**.
 

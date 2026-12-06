@@ -20,7 +20,8 @@ def search(
     employer: Employer = Depends(get_current_employer),
     db: Session = Depends(get_db),
 ) -> SearchResult:
-    """Up to 6 employees (by name; 3+ digits also match phones) and 3 groups (by name)."""
+    """Up to 6 employees (by name; 3+ digits also match phones) and 3 groups (by name; none
+    when group features are off)."""
     term = q.strip()
     if not term:
         return SearchResult(employees=[], groups=[])
@@ -44,12 +45,16 @@ def search(
         .where(Employment.group_id == Group.id, Employment.status == "active")
         .scalar_subquery()
     )
-    groups = db.execute(
-        select(Group, member_count)
-        .where(Group.employer_id == employer.id, Group.name.ilike(pattern, escape="\\"))
-        .order_by(func.lower(Group.name))
-        .limit(3)
-    ).all()
+    groups = (
+        db.execute(
+            select(Group, member_count)
+            .where(Group.employer_id == employer.id, Group.name.ilike(pattern, escape="\\"))
+            .order_by(func.lower(Group.name))
+            .limit(3)
+        ).all()
+        if employer.enable_group_features
+        else []
+    )
 
     return SearchResult(
         employees=[

@@ -108,8 +108,10 @@ def get_dashboard(
         .limit(TOP)
     ).all()
 
-    group_count = db.scalar(
-        select(func.count()).select_from(Group).where(Group.employer_id == employer.id)
+    group_count = (
+        db.scalar(select(func.count()).select_from(Group).where(Group.employer_id == employer.id))
+        if employer.enable_group_features
+        else 0
     )
     return Dashboard(
         paid_all_time=paid_all,

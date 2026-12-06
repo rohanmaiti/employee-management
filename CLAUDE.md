@@ -27,11 +27,13 @@ Defined in the root `Makefile` (created in Step 0):
 - `make migrate` / `make migration name=...`
 - `make gen-client` — regenerate the TypeScript client from the API's OpenAPI schema
 - `uv run python -m app.cli employer add|list|remove <email>` — employer allowlist (run from `apps/api`)
+- `uv run python -m app.cli employer groups <email> on|off [--ungroup-members]` — group features per employer
 
 ## Domain rules
 
 - **Tenant isolation.** `employees` are global; everything an employer does hangs off `employments` (the employer–employee link). Every employer query is scoped to the logged-in employer, and another employer's row returns 404, not 403.
 - **Employer access** is by Google OAuth and only for emails in the `employer_allowlist` table, managed by the CLI script.
+- **Group features are per employer.** `employers.enable_group_features` (default true) is set only by an admin with the CLI. When false, every `/groups` route and every group action (a `group_id` on employees, filters, group payouts) returns 404; search returns no groups and the dashboard's group count is 0. `/auth/me` carries the flag, and the web app hides the Groups tab and every group filter, column, picker and payout through `useGroupsEnabled()`. Past group payouts stay readable in payment history. The CLI refuses to turn groups off while anyone is in a group, unless `--ungroup-members` takes them out (they keep the group's terms). Groups themselves are kept, so turning groups back on restores them.
 - **Wages are hourly.** Terms are hourly rate, OT rate per hour (`ot_rate`; empty means the same as the rate) and working hours per day. There are no default OT hours.
 - **Group members are locked to the group's terms.** Effective terms are the group's if `group_id` is set, otherwise the employment's own. An employment is in at most one group; adding one that already has a group is 409. Removing someone from a group copies the group's current terms onto their employment.
 - **Attendance is `present` or `absent` only** (no leave); everyone not marked present is absent, with 0 hours and 0 earned. **Only today** (Asia/Kolkata) can be marked or edited; writes for any other date return 409.

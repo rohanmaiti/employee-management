@@ -82,7 +82,8 @@ One web app serves both portals under `/employer` and `/employee`, split by role
 
 ```
 employer_allowlist   email (pk), note, added_at            # managed by CLI script
-employers            id, email (unique), name, language, created_at
+employers            id, email (unique), name, language,
+                     enable_group_features (default true; set by CLI), created_at
 employees            id, name, phone (unique), email (unique, nullable),
                      aadhaar_number (nullable, encrypted), aadhaar_last4 (nullable),
                      language, created_at
@@ -126,7 +127,10 @@ The allowlist is a database table managed by a CLI script, so adding an employer
 uv run python -m app.cli employer add someone@gmail.com --note "Shop on MG Road"
 uv run python -m app.cli employer list
 uv run python -m app.cli employer remove someone@gmail.com
+uv run python -m app.cli employer groups someone@gmail.com off   # or: on
 ```
+
+**Group features** are a per-employer permission (`employers.enable_group_features`, on by default). Turned off, the employer sees no Groups tab and no group filters, columns, pickers or group payouts, and the API returns 404 for every group route and action. Past group payouts stay in the payment history. The CLI refuses to turn groups off while anyone is still in a group; `--ungroup-members` takes them out first, and each keeps the group's current terms as their own. Groups and their history are kept, so turning groups back on restores them. If the employer hasn't signed in yet, the command creates their account and the first login fills in the name.
 
 The script is run against the production database by us. An admin web page can replace it later without changing the table.
 

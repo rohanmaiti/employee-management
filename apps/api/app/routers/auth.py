@@ -37,6 +37,7 @@ class Me(BaseModel):
     email: str
     name: str
     language: Literal["en", "bn"]
+    enable_group_features: bool
 
 
 def _web_redirect(path: str, **query: str) -> RedirectResponse:
@@ -64,6 +65,10 @@ def _employer_for_login(db: Session, email: str, name: str) -> Employer | None:
     if employer is None:
         employer = Employer(email=email, name=name)
         db.add(employer)
+        db.commit()
+    elif not employer.name and name:
+        # Created by the CLI before their first login.
+        employer.name = name
         db.commit()
     return employer
 
@@ -110,6 +115,7 @@ def me(employer: Employer = Depends(get_current_employer)) -> Me:
         email=employer.email,
         name=employer.name,
         language=employer.language,  # type: ignore[arg-type]
+        enable_group_features=employer.enable_group_features,
     )
 
 

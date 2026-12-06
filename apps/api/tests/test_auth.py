@@ -60,6 +60,7 @@ def test_allowlisted_email_signs_in(
         "email": ALLOWED,
         "name": "The Boss",
         "language": "en",
+        "enable_group_features": True,
     }
 
 

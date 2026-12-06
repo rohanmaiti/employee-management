@@ -2,6 +2,7 @@
 
 Every route is scoped to the signed-in employer; another employer's group or employment
 is 404. Adding someone who is already in a group is 409 (remove them there first).
+With group features turned off for the employer (`app.cli employer groups`), all are 404.
 """
 
 from decimal import Decimal
@@ -37,10 +38,14 @@ from app.services.groups import (
     record_created,
     record_members,
     record_update,
+    require_group_features,
 )
 from app.services.terms import clear_own_terms, copy_group_terms
 
-router = APIRouter(prefix="/groups", tags=["groups"])
+# Every route is 404 for an employer whose group features an admin has turned off.
+router = APIRouter(
+    prefix="/groups", tags=["groups"], dependencies=[Depends(require_group_features)]
+)
 
 NOT_FOUND = {404: {"description": "No such group or employee for this employer"}}
 CONFLICT = {409: {"description": "Name taken, or an employee is already in a group"}}

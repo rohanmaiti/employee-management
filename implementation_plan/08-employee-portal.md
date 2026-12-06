@@ -28,6 +28,7 @@ Data: `employees.pin_hash`, `pin_must_change`, `pin_failed_attempts`.
 - `/employee`: employer picker (skipped when there is only one).
 - Per employer: balance card (Pending / Overpaid), month attendance with working hours and OT hours, payments list.
 - Mobile-first layout; defaults to the employee's saved language (Bengali by default).
+- Anything group-related (e.g. a group name or "Group payout" label) follows that employer's `enable_group_features`: hide it when the employer has groups off.
 
 ## Tests
 - Login refused with no active employment; allowed again after reactivation.
