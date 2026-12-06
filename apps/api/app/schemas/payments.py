@@ -19,7 +19,9 @@ def _blank_to_none(value: object) -> object:
     return value
 
 
-Note = Annotated[str | None, BeforeValidator(_blank_to_none), Field(max_length=200)]
+# The length limit sits on the str alone: on the whole union it would also be applied
+# to the None a blank note becomes, and fail with a 500.
+Note = Annotated[Annotated[str, Field(max_length=200)] | None, BeforeValidator(_blank_to_none)]
 
 
 class PersonRef(BaseModel):

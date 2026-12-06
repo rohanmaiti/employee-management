@@ -147,6 +147,21 @@ def test_payment_is_validated(a: TestClient, body: dict) -> None:
     assert a.post(PAYMENTS, json={"employment_id": ravi["id"], **body}).status_code == 422
 
 
+@pytest.mark.parametrize("note", ["", "   ", None])
+def test_blank_note_is_saved_as_none(a: TestClient, note: str | None) -> None:
+    ravi = employee(a, "Ravi", "9876543210")
+    masons = group(a, employment_ids=[ravi["id"]])
+    assert pay(a, ravi["id"], "100", note=note)["payment"]["note"] is None
+    batch = {
+        "group_id": masons["id"],
+        "note": note,
+        "items": [{"employment_id": ravi["id"], "amount": "1"}],
+    }
+    response = a.post(BATCHES, json=batch)
+    assert response.status_code == 201, response.text
+    assert response.json()["batch"]["note"] is None
+
+
 def test_there_is_no_edit_or_delete(a: TestClient) -> None:
     ravi = employee(a, "Ravi", "9876543210")
     paid = pay(a, ravi["id"], "100")
