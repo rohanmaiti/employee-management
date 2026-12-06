@@ -93,7 +93,7 @@ describe('employer auth', () => {
   it('navigates between sections', async () => {
     mockApi(EMPLOYER)
     renderAt('/employer')
-    await userEvent.click(await screen.findByRole('link', { name: 'Payments' }))
+    await userEvent.click((await screen.findAllByRole('link', { name: 'Payments' }))[0])
     expect(screen.getByRole('heading', { name: 'Payments' })).toBeInTheDocument()
   })
 
@@ -116,7 +116,7 @@ describe('employer auth', () => {
   it('translates the shell to Bengali', async () => {
     mockApi(EMPLOYER)
     renderAt('/employer')
-    await userEvent.click(await screen.findByRole('button', { name: 'বাংলা' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'বাং' }))
     expect(screen.getByRole('navigation', { name: 'প্রধান মেনু' })).toHaveTextContent('কর্মী')
     expect(screen.getByRole('button', { name: 'লগ আউট' })).toBeInTheDocument()
   })

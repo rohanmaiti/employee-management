@@ -20,7 +20,10 @@
   },
   "common": {
     "loading": "Loading…",
-    "loadError": "Something went wrong. Please reload the page."
+    "loadError": "Something went wrong. Please reload the page.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveError": "Couldn't save. Please try again."
   },
   "auth": {
     "logout": "Log out"
@@ -45,5 +48,41 @@
       "payments": "Payments"
     },
     "comingSoon": "This section is coming soon."
+  },
+  "ep": {
+    "brand": "Kaaj",
+    "portal": "Employer portal",
+    "menu": "Menu",
+    "close": "Close",
+    "markAttendance": "Mark attendance",
+    "noGroup": "No group",
+    "allGroups": "All groups",
+    "aadhaar": "Aadhaar",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "side": {
+      "title": "Today's attendance",
+      "text": "{{present}} of {{total}} present today",
+      "role": "Employer · Google sign-in"
+    },
+    "search": {
+      "placeholder": "Search employees, groups, phone…",
+      "label": "Search",
+      "empty": "No employees or groups match",
+      "groupMeta_one": "{{count}} member · {{rate}}/h",
+      "groupMeta_other": "{{count}} members · {{rate}}/h"
+    },
+    "bal": {
+      "pending": "pending",
+      "overpaid": "overpaid",
+      "settled": "Settled"
+    },
+    "notFound": {
+      "employee": "Employee not found",
+      "group": "Group not found",
+      "short": "Not found",
+      "body": "It may belong to another employer or was removed.",
+      "back": "Back to dashboard"
+    }
   }
 }
