@@ -6,6 +6,7 @@ Web app for small employers to manage workers: employees, groups, attendance, ho
 
 - `revised-plan.md` — product overview, data model, open questions. Source of truth for behaviour.
 - `implementation_plan/NN-*.md` — one file per build step, done in order. Read the step's file before working on it; finish its "Done when" check before starting the next.
+- `design/employer-panel/SPEC.md` + `employer-panel-design.html` — the approved employer-portal design, business rules and API. Its D1–D10 decisions are already reflected here and in the plans.
 - `plan.md` — the original rough overview. Do not edit.
 
 The project is built part by part. Do not build ahead of the current step.
@@ -31,11 +32,13 @@ Defined in the root `Makefile` (created in Step 0):
 
 - **Tenant isolation.** `employees` are global; everything an employer does hangs off `employments` (the employer–employee link). Every employer query is scoped to the logged-in employer, and another employer's row returns 404, not 403.
 - **Employer access** is by Google OAuth and only for emails in the `employer_allowlist` table, managed by the CLI script.
-- **Wages are hourly.** Terms are hourly rate, default working hours and default OT hours, set on the employment or inherited from its group (own value wins).
-- **Attendance hours are entered, not derived.** `regular_hours` and `overtime_hours` are separate inputs, prefilled from the defaults and editable per record.
-- **Earnings are frozen per day:** `earned_amount = (regular_hours + overtime_hours) × rate` (OT is paid at the same hourly rate; there is no overtime multiplier), computed and stored when the attendance row is saved. Later wage changes never rewrite past rows.
-- **Balance** = Σ earned − Σ non-voided payments, computed in SQL, never stored. Positive is pending; negative is overpaid/surplus (advances are allowed).
-- **Payments are immutable.** No edit or delete; corrections are a void plus a new payment. Method is an enum with only `cash` for now.
+- **Wages are hourly.** Terms are hourly rate, OT rate per hour (`ot_rate`; empty means the same as the rate) and working hours per day. There are no default OT hours.
+- **Group members are locked to the group's terms.** Effective terms are the group's if `group_id` is set, otherwise the employment's own. An employment is in at most one group; adding one that already has a group is 409. Removing someone from a group copies the group's current terms onto their employment.
+- **Attendance is `present` or `absent` only** (no leave); everyone not marked present is absent, with 0 hours and 0 earned. **Only today** (Asia/Kolkata) can be marked or edited; writes for any other date return 409.
+- **Attendance hours are entered, not derived.** `regular_hours` and `overtime_hours` are separate inputs, prefilled from the working hours and 0, and editable per record.
+- **Earnings are frozen per day:** `earned_amount = regular_hours × rate + overtime_hours × ot_rate`, with `rate` and `ot_rate` copied onto the attendance row when it is saved. Later term changes never rewrite past rows.
+- **Balance** = Σ earned − Σ non-voided payments, computed in SQL, never stored. Positive is pending; negative is overpaid/advance (advances are allowed).
+- **Payments are immutable and final.** No edit, delete or void: there is no void endpoint or button. `payments.voided_at` stays in the schema for later, and every sum ignores voided rows. Method is an enum with only `cash` for now. A group payout is one `payment_batches` row plus one payment per member.
 - **Notifications never block a payment.** They run after commit, behind a channel interface.
 - **Aadhaar:** store the full 12-digit number, encrypted at rest; show it masked (`XXXX XXXX 1234`) except on the employee profile's Show. Never log phone numbers or Aadhaar digits.
 
