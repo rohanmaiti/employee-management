@@ -22,6 +22,14 @@ export function useMe() {
   })
 }
 
+/**
+ * Whether this employer has group features. An admin turns them off per employer
+ * (`app.cli employer groups <email> off`); then every group tab, filter and action is hidden.
+ */
+export function useGroupsEnabled() {
+  return useMe().data?.enable_group_features !== false
+}
+
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -31,6 +39,24 @@ export function useLogout() {
     },
     onSuccess: () => {
       queryClient.setQueryData(ME_QUERY_KEY, null)
+    },
+  })
+}
+
+export type ProfileUpdate = components['schemas']['ProfileUpdate']
+
+/** PATCH /auth/me. Resolves to the updated user, or `{ invalid: true }` on a 422. */
+export function useUpdateMe() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: ProfileUpdate): Promise<Me | { invalid: true }> => {
+      const { data, response } = await api.PATCH('/api/v1/auth/me', { body })
+      if (response.status === 422) return { invalid: true }
+      if (!data) throw new Error(`PATCH /auth/me failed: ${response.status}`)
+      return data
+    },
+    onSuccess: (result) => {
+      if (!('invalid' in result)) queryClient.setQueryData(ME_QUERY_KEY, result)
     },
   })
 }

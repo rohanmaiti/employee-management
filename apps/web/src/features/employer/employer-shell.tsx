@@ -1,15 +1,16 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import '@/styles/employer.css'
 
-import { useLogout, useMe } from '@/features/auth/use-me'
+import { useGroupsEnabled, useMe } from '@/features/auth/use-me'
 import { useDashboard } from '@/features/dashboard/api'
 import { GlobalSearch } from '@/features/search/global-search'
 import { EMPLOYER_SECTIONS, sectionPath, type EmployerSection } from '@/features/employer/sections'
+import { ProfileMenu } from '@/features/employer/profile-menu'
 import { Icon, type IconName } from '@/features/employer/ui/icon'
-import { PanelContext, type Toast } from '@/features/employer/ui/panel'
+import { PanelContext, type Toast, type ToastTone } from '@/features/employer/ui/panel'
 import { LANGUAGES } from '@/i18n'
 import { initials } from '@/lib/format'
 
@@ -23,18 +24,21 @@ const ICONS: Record<EmployerSection, IconName> = {
 
 const TOAST_MS = 3600
 
-function sectionOf(pathname: string): EmployerSection {
-  const part = pathname.split('/')[2] as EmployerSection | undefined
-  return part && EMPLOYER_SECTIONS.includes(part) ? part : 'dashboard'
+function sectionOf(pathname: string): EmployerSection | 'profile' {
+  const part = pathname.split('/')[2]
+  if (part === 'profile') return 'profile'
+  return part && EMPLOYER_SECTIONS.includes(part as EmployerSection)
+    ? (part as EmployerSection)
+    : 'dashboard'
 }
 
 export function EmployerShell() {
   const { t, i18n } = useTranslation()
   const me = useMe()
-  const logout = useLogout()
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const section = sectionOf(pathname)
+  const groupsEnabled = useGroupsEnabled()
+  const sections = EMPLOYER_SECTIONS.filter((s) => groupsEnabled || s !== 'groups')
   const isDetail = pathname.split('/').filter(Boolean).length > 2
 
   const [crumb, setCrumb] = useState<string | null>(null)
@@ -42,26 +46,34 @@ export function EmployerShell() {
   const [portal, setPortal] = useState<HTMLElement | null>(null)
   const nextId = useRef(1)
 
-  const toast = useCallback((message: string, sub?: string) => {
+  const show = useCallback((tone: ToastTone, message: string, sub?: string) => {
     const id = nextId.current++
-    setToasts((list) => [...list, { id, message, sub }])
+    setToasts((list) => [...list, { id, message, sub, tone }])
     setTimeout(() => {
       setToasts((list) => list.map((x) => (x.id === id ? { ...x, leaving: true } : x)))
       setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), 300)
     }, TOAST_MS)
   }, [])
+  const toast = useCallback((message: string, sub?: string) => show('ok', message, sub), [show])
+  const toastError = useCallback(
+    (message: string, sub?: string) => show('error', message, sub),
+    [show],
+  )
 
-  const panel = useMemo(() => ({ toast, setCrumb, portal }), [toast, portal])
+  const panel = useMemo(
+    () => ({ toast, toastError, setCrumb, portal }),
+    [toast, toastError, portal],
+  )
 
   const dashboard = useDashboard()
   const total = dashboard.data?.today.active ?? 0
   const present = dashboard.data?.today.present ?? 0
 
   const employerName = me.data?.name || me.data?.email || ''
-  const onLogout = () =>
-    logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) })
+  const company = me.data?.company_name || t('ep.side.role')
 
-  const navLabel = (s: EmployerSection) => t(`employer.nav.${s}`)
+  const navLabel = (s: EmployerSection | 'profile') =>
+    s === 'profile' ? t('ep.profile.title') : t(`employer.nav.${s}`)
 
   return (
     <PanelContext.Provider value={panel}>
@@ -77,7 +89,7 @@ export function EmployerShell() {
             </div>
             <div className="nav-label">{t('ep.menu')}</div>
             <nav className="nav">
-              {EMPLOYER_SECTIONS.map((s) => (
+              {sections.map((s) => (
                 <NavLink
                   key={s}
                   to={sectionPath(s)}
@@ -96,25 +108,23 @@ export function EmployerShell() {
                 {t('ep.markAttendance')}
               </Link>
             </div>
-            <div className="side-user">
-              <div className="avatar sm" style={{ background: '#111827', color: '#fff' }}>
-                {initials(employerName)}
-              </div>
-              <div className="who">
-                <b>{employerName}</b>
-                <span>{t('ep.side.role')}</span>
-              </div>
-              <button
-                type="button"
-                className="icon-btn"
-                title={t('auth.logout')}
-                aria-label={t('auth.logout')}
-                onClick={onLogout}
-                disabled={logout.isPending}
-              >
-                <Icon name="logout" />
-              </button>
-            </div>
+            <ProfileMenu
+              placement="up"
+              triggerClassName="side-user"
+              label={t('ep.profile.menu')}
+              trigger={
+                <>
+                  <div className="avatar sm" style={{ background: '#111827', color: '#fff' }}>
+                    {initials(employerName)}
+                  </div>
+                  <div className="who">
+                    <b>{employerName}</b>
+                    <span>{company}</span>
+                  </div>
+                  <Icon name="down" size={16} />
+                </>
+              }
+            />
           </aside>
 
           <div className="main">
@@ -128,7 +138,7 @@ export function EmployerShell() {
                 </div>
               </div>
               <div className="crumbs">
-                {isDetail ? (
+                {isDetail && section !== 'profile' ? (
                   <>
                     <Link to={sectionPath(section)}>{navLabel(section)}</Link>
                     <Icon name="right" size={14} />
@@ -153,13 +163,16 @@ export function EmployerShell() {
                     </button>
                   ))}
                 </div>
-                <div
-                  className="avatar sm"
-                  style={{ background: '#111827', color: '#fff' }}
-                  title={employerName}
-                >
-                  {initials(employerName)}
-                </div>
+                <ProfileMenu
+                  placement="down"
+                  triggerClassName="top-avatar"
+                  label={t('ep.profile.menu')}
+                  trigger={
+                    <div className="avatar sm" style={{ background: '#111827', color: '#fff' }}>
+                      {initials(employerName)}
+                    </div>
+                  }
+                />
               </div>
             </header>
             <main className="page" tabIndex={-1}>
@@ -168,7 +181,7 @@ export function EmployerShell() {
           </div>
         </div>
         <nav className="bottom-nav" aria-label={t('employer.nav.label')}>
-          {EMPLOYER_SECTIONS.map((s) => (
+          {sections.map((s) => (
             <NavLink key={s} to={sectionPath(s)} className={() => (s === section ? 'active' : '')}>
               <Icon name={ICONS[s]} size={20} />
               <span>{navLabel(s)}</span>
@@ -180,10 +193,11 @@ export function EmployerShell() {
           {toasts.map((x) => (
             <div
               key={x.id}
-              className="toast"
+              className={`toast ${x.tone}`}
+              role={x.tone === 'error' ? 'alert' : undefined}
               style={x.leaving ? { transition: 'opacity .3s', opacity: 0 } : undefined}
             >
-              <Icon name="check" size={18} />
+              <Icon name={x.tone === 'error' ? 'alert' : 'check'} size={18} />
               <div>
                 {x.message}
                 {x.sub && <small>{x.sub}</small>}

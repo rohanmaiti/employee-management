@@ -13,6 +13,11 @@ const EMPLOYER = {
   email: 'boss@example.com',
   name: 'The Boss',
   language: 'en',
+  enable_group_features: true,
+  company_name: '',
+  first_name: '',
+  last_name: '',
+  phone: null,
 }
 
 /** Fake API: `me` is the signed-in user, or null for 401. Records each request. */
@@ -32,11 +37,17 @@ const EMPTY_DASHBOARD = {
 
 function mockApi(me: object | null) {
   const calls: string[] = []
+  const bodies: unknown[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
       const { pathname } = new URL(request.url)
       calls.push(`${request.method} ${pathname}`)
+      if (pathname === '/api/v1/auth/me' && request.method === 'PATCH') {
+        const body = (await request.json()) as object
+        bodies.push(body)
+        return Response.json({ ...me, ...body })
+      }
       if (pathname === '/api/v1/auth/me') {
         return me ? Response.json(me) : Response.json({ detail: 'Not signed in' }, { status: 401 })
       }
@@ -46,7 +57,7 @@ function mockApi(me: object | null) {
       return new Response(null, { status: 404 })
     }),
   )
-  return calls
+  return Object.assign(calls, { bodies })
 }
 
 function renderAt(path: string) {
@@ -96,16 +107,15 @@ describe('employer auth', () => {
 
   it('shows the employer shell with every section when signed in', async () => {
     mockApi(EMPLOYER)
-    renderAt('/employer')
+    const router = renderAt('/employer')
     const nav = await screen.findByRole('navigation', { name: 'Main menu' })
     for (const name of ['Dashboard', 'Employees', 'Groups', 'Attendance', 'Payments']) {
       expect(nav).toHaveTextContent(name)
     }
     expect(screen.getByText('The Boss')).toBeInTheDocument()
     // The dashboard is the landing page.
-    expect(
-      await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)/ }),
-    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/employer')
+    expect(await screen.findByRole('heading', { name: 'Get started' })).toBeInTheDocument()
   })
 
   it('navigates between sections', async () => {
@@ -122,10 +132,11 @@ describe('employer auth', () => {
     expect(router.state.location.pathname).toBe('/employer')
   })
 
-  it('logs out and returns to the login page', async () => {
+  it('logs out from the account menu and returns to the login page', async () => {
     const calls = mockApi(EMPLOYER)
     const router = renderAt('/employer')
-    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Account menu' }))[0])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }))
     await screen.findByRole('link', { name: 'Sign in with Google' })
     expect(calls).toContain('POST /api/v1/auth/logout')
     expect(router.state.location.pathname).toBe('/login')
@@ -136,6 +147,64 @@ describe('employer auth', () => {
     renderAt('/employer')
     await userEvent.click(await screen.findByRole('button', { name: 'বাং' }))
     expect(screen.getByRole('navigation', { name: 'প্রধান মেনু' })).toHaveTextContent('কর্মী')
-    expect(screen.getByRole('button', { name: 'লগ আউট' })).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'অ্যাকাউন্ট মেনু' })[0])
+    expect(screen.getByRole('menuitem', { name: 'লগ আউট' })).toBeInTheDocument()
+  })
+
+  it('opens Help from the account menu with WhatsApp and email links', async () => {
+    mockApi(EMPLOYER)
+    const router = renderAt('/employer')
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Account menu' }))[0])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Help' }))
+    expect(router.state.location.pathname).toBe('/employer/help')
+
+    expect(await screen.findByText(/contact Rohan Maiti/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toMatch(
+      /^https:\/\/wa\.me\/918172017128\?text=/,
+    )
+    expect(screen.getByRole('link', { name: /Email/ }).getAttribute('href')).toMatch(
+      /^mailto:maitirohan2019@gmail\.com/,
+    )
+  })
+
+  it('opens the profile from the account menu and saves it', async () => {
+    const calls = mockApi(EMPLOYER)
+    const router = renderAt('/employer')
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Account menu' }))[0])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Profile' }))
+    expect(router.state.location.pathname).toBe('/employer/profile')
+
+    // First / last name start from the Google name; the email can't be edited.
+    expect(await screen.findByLabelText('First name')).toHaveValue('The')
+    expect(screen.getByLabelText(/Last name/)).toHaveValue('Boss')
+    expect(screen.getByLabelText('Email')).toBeDisabled()
+
+    // The phone takes digits only, at most 10.
+    const phone = screen.getByLabelText(/Phone number/)
+    await userEvent.type(phone, '98300-123456')
+    expect(phone).toHaveValue('9830012345')
+    await userEvent.type(screen.getByLabelText('Company name'), 'Boss Builders')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument()
+    expect(calls).toContain('PATCH /api/v1/auth/me')
+    expect(calls.bodies.at(-1)).toEqual({
+      company_name: 'Boss Builders',
+      first_name: 'The',
+      last_name: 'Boss',
+      phone: '+919830012345',
+    })
+  })
+
+  it('asks for a first name on the profile with a red error toast', async () => {
+    const calls = mockApi(EMPLOYER)
+    renderAt('/employer/profile')
+    await userEvent.clear(await screen.findByLabelText('First name'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    const toast = await screen.findByRole('alert')
+    expect(toast).toHaveTextContent('Please add your first name to continue')
+    expect(toast).toHaveClass('error')
+    expect(screen.getByLabelText('First name')).toHaveClass('err')
+    expect(calls).not.toContain('PATCH /api/v1/auth/me')
   })
 })
