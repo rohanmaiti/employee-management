@@ -411,6 +411,25 @@ table.table{width:100%;border-collapse:collapse}
 .tfoot-total .muted{color:#4f7f62!important}
 .tfoot-total .due-line{display:block;margin-top:3px;font-size:12.5px;font-weight:550;color:#9a5b0b}
 .tfoot-total .due-line b{font-weight:750}
+/* Receipts after a payment */
+.receipt-line{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13.5px;font-weight:550;background:var(--surface-2)}
+.receipt-line .grow{flex:1;min-width:0}
+.receipt-line.t-green{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.receipt-line.t-red{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.receipt-line.t-slate{color:var(--text-2)}
+.receipt-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-left:6px}
+.receipt-mark.t-green{background:#dcfce7;color:#15803d}.receipt-mark.t-red{background:#fee2e2;color:#b91c1c}.receipt-mark.t-slate{background:var(--slate-50);color:var(--muted)}
+.btn.wa{background:#25d366;border-color:#25d366;color:#fff}
+.btn.wa.tapped{background:#f0fdf4;border-color:#86efac;color:#15803d}
+.paid-hero{text-align:center;padding:6px 0 18px}
+.paid-hero .ok{width:52px;height:52px;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;margin:0 auto 10px}
+.paid-hero h3{margin:0;font-size:20px}
+.paid-hero p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.receipt-block{display:flex;flex-direction:column;gap:10px}
+.receipt-block h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.paid-members .list-row{gap:10px}
+.paid-members .list-row .amt{margin-left:auto}
+.c-main .btn.sm{margin-left:8px;height:26px;padding:0 8px;font-size:12px}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
 .pager .pg{display:flex;align-items:center;gap:8px}
 .m-head{display:none}

@@ -194,15 +194,27 @@ describe('payments', () => {
   })
 
   it('pays one employee more than is due, with an idempotency key', async () => {
+    const payment = { id: 2, date: TODAY, amount: '1000.00', note: null, method: 'cash', batch: null }
+    const WA = 'https://wa.me/919876543210?text=Hello%20Ravi'
     const calls = mockApi((request, url) => {
       if (url.pathname === '/api/v1/payments' && request.method === 'POST') {
         return Response.json(
           {
-            payment: { id: 2, date: TODAY, amount: '1000.00', note: null, method: 'cash', batch: null },
+            payment: { ...payment, notifications: [{ channel: 'email', status: 'pending', error: null }] },
             balance: '-200.00',
+            whatsapp_url: WA,
           },
           { status: 201 },
         )
+      }
+      // The send finishes after the response; the success screen follows it.
+      if (url.pathname === '/api/v1/payments/2') {
+        return Response.json({
+          ...payment,
+          notifications: [{ channel: 'email', status: 'skipped', error: 'No email on file' }],
+          employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
+          whatsapp_url: WA,
+        })
       }
     })
     renderAt('/employer/payments')
@@ -228,27 +240,47 @@ describe('payments', () => {
 
     expect(await screen.findByText('₹1,000 paid to Ravi Kumar')).toBeInTheDocument()
     expect(screen.getByText('Due now: ₹200 overpaid')).toBeInTheDocument()
+    // The receipt: email status, then a WhatsApp button with the text filled in.
+    expect(await screen.findByText('No email on file')).toBeInTheDocument()
+    const wa = screen.getByRole('link', { name: 'Send receipt on WhatsApp' })
+    expect(wa).toHaveAttribute('href', WA)
+    await userEvent.click(wa)
+    expect(screen.getByRole('link', { name: 'Opened in WhatsApp' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const post = calls.find((c) => c.path === '/api/v1/payments' && c.method === 'POST')!
     expect(post.body).toEqual({ employment_id: 10, amount: '1000', note: '', method: 'cash' })
     expect(post.key).toMatch(/^[0-9a-f-]{36}$/)
   })
 
   it('pays a group with each due prefilled; unticked people are left out', async () => {
+    const BATCH = {
+      id: 8,
+      date: TODAY,
+      note: null,
+      method: 'cash',
+      group: MASONS_REF,
+      items: [
+        {
+          payment_id: 3,
+          employment_id: 11,
+          name: 'Anita Das',
+          amount: '1000.00',
+          notifications: [{ channel: 'email', status: 'sent', error: null }],
+        },
+      ],
+      total: '1000.00',
+    }
     const calls = mockApi((request, url) => {
+      if (url.pathname === '/api/v1/payment-batches/8') return Response.json(BATCH)
       if (url.pathname === '/api/v1/payment-batches' && request.method === 'POST') {
         return Response.json(
           {
-            batch: {
-              id: 8,
-              date: TODAY,
-              note: null,
-              method: 'cash',
-              group: MASONS_REF,
-              items: [{ payment_id: 3, employment_id: 11, name: 'Anita Das', amount: '1000.00' }],
-              total: '1000.00',
-            },
+            batch: BATCH,
             total: '1000.00',
-            balances: [{ employment_id: 11, balance: '0.00' }],
+            balances: [
+              { employment_id: 11, balance: '0.00', whatsapp_url: 'https://wa.me/919000000011?text=x' },
+            ],
           },
           { status: 201 },
         )
@@ -267,6 +299,13 @@ describe('payments', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm ₹1,000' }))
 
     expect(await screen.findByText('₹1,000 paid to Masons')).toBeInTheDocument()
+    // One WhatsApp button per person, marked once tapped.
+    const wa = screen.getByRole('link', { name: 'Send receipt to Anita Das on WhatsApp' })
+    expect(wa).toHaveAttribute('href', 'https://wa.me/919000000011?text=x')
+    expect(wa).toHaveTextContent('WhatsApp')
+    await userEvent.click(wa)
+    expect(wa).toHaveTextContent('Sent')
+    expect(screen.getByLabelText('Receipt emailed')).toBeInTheDocument()
     const post = calls.find((c) => c.path === '/api/v1/payment-batches')!
     expect(post.body).toEqual({
       group_id: 5,
@@ -285,6 +324,11 @@ describe('payments', () => {
       note: null,
       method: 'cash',
       batch: i === 0 ? { id: 7, group_id: 5, group_name: 'Masons' } : null,
+      notifications: [
+        i === 0
+          ? { channel: 'email', status: 'failed', error: 'SMTPException: down' }
+          : { channel: 'email', status: 'sent', error: null },
+      ],
     }))
     const calls = mockApi((_request, url) => {
       if (url.pathname === '/api/v1/employees/10/payments') {
@@ -308,7 +352,11 @@ describe('payments', () => {
         return Response.json({
           ...items[0],
           employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
+          whatsapp_url: 'https://wa.me/919876543210?text=x',
         })
+      }
+      if (url.pathname === '/api/v1/payments/20/notify') {
+        return Response.json([{ channel: 'email', status: 'pending', error: null }])
       }
     })
     renderAt('/employer/employees/10')
@@ -316,6 +364,9 @@ describe('payments', () => {
     expect(await screen.findByText('1–5 of 7')).toBeInTheDocument()
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
     expect(screen.getByText('₹700')).toBeInTheDocument()
+    // The failed receipt shows in its row with a Resend of its own.
+    expect(screen.getAllByLabelText('Receipt email failed')).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Resend' })).toHaveLength(1)
     // Active employees can be paid from their due card.
     expect(screen.getAllByRole('button', { name: 'Pay now' }).length).toBeGreaterThan(0)
 
@@ -329,5 +380,12 @@ describe('payments', () => {
     expect(await within(dialog).findByText('+91 98765 43210')).toBeInTheDocument()
     // Payments are final: the detail has only Close.
     expect(within(dialog).queryByRole('button', { name: /delete|void|edit/i })).not.toBeInTheDocument()
+    // ...and the receipt, which can be sent again when it failed.
+    expect(within(dialog).getByText('Receipt email failed')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Send receipt on WhatsApp' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Resend' }))
+    await vi.waitFor(() =>
+      expect(calls.some((c) => c.path === '/api/v1/payments/20/notify' && c.method === 'POST')).toBe(true),
+    )
   })
 })

@@ -9,6 +9,7 @@ import {
   type RangeFilters,
 } from '@/features/payments/api'
 import { PaymentDetailModal } from '@/features/payments/detail-modals'
+import { ReceiptMark, RowResend } from '@/features/payments/receipts'
 import { money, niceDate, todayIso } from '@/lib/format'
 
 const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/
@@ -120,6 +121,8 @@ export function EmployeePaymentsCard({ employmentId, paidTotal }: { employmentId
                     <tr key={p.id} className="click" onClick={() => setDetail(p.id)}>
                       <td className="c-main">
                         <b>{niceDate(p.date, lng)}</b>
+                        <ReceiptMark notifications={p.notifications} />
+                        <RowResend paymentId={p.id} notifications={p.notifications} />
                         <div className="m-meta">
                           {type}
                           {p.note ? ` · ${p.note}` : ''}

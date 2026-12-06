@@ -9,7 +9,16 @@ import { useToast } from '@/features/employer/ui/panel'
 import { Avatar, BalanceTag } from '@/features/employer/ui/shared'
 import { useGroup, useGroups } from '@/features/groups/api'
 import { GroupAvatar } from '@/features/payments/detail-modals'
-import { newIdempotencyKey, usePay, usePayBatch } from '@/features/payments/api'
+import {
+  newIdempotencyKey,
+  useBatchDetail,
+  usePay,
+  usePayBatch,
+  usePaymentDetail,
+  type BatchSaved,
+  type PaymentSaved,
+} from '@/features/payments/api'
+import { EmailReceipt, ReceiptMark, WhatsAppButton } from '@/features/payments/receipts'
 import { formatPhone, longDate, money, niceDate, todayIso } from '@/lib/format'
 
 export interface PayStart {
@@ -47,6 +56,10 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
 
   const [mode, setMode] = useState<Mode>(start.groupId || start.mode === 'group' ? 'group' : 'individual')
   const [step, setStep] = useState<'form' | 'review'>('form')
+  // After Confirm: the saved payment, shown with its receipt options.
+  const [done, setDone] = useState<
+    { kind: 'one'; saved: PaymentSaved; name: string; email: string | null } | { kind: 'group'; saved: BatchSaved; name: string } | null
+  >(null)
   const [note, setNote] = useState('')
   // One key per form: a retried or double-tapped Confirm pays once.
   const [key] = useState(newIdempotencyKey)
@@ -123,13 +136,8 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
           body: { employment_id: picked.id, amount: amountText.trim(), note, method: 'cash' },
         },
         {
-          onSuccess: (saved) => {
-            onClose()
-            toast(
-              t('ep.pay.paidTo', { amount: money(saved.payment.amount), name: picked.name }),
-              t('ep.pay.dueNow', { due: dueText(saved.balance) }),
-            )
-          },
+          onSuccess: (saved) =>
+            setDone({ kind: 'one', saved, name: picked.name, email: picked.email ?? null }),
           onError,
         },
       )
@@ -148,13 +156,7 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
           },
         },
         {
-          onSuccess: (saved) => {
-            onClose()
-            toast(
-              t('ep.pay.paidTo', { amount: money(saved.total), name: group.name }),
-              t('ep.pay.employeesCount', { count: saved.batch.items.length }),
-            )
-          },
+          onSuccess: (saved) => setDone({ kind: 'group', saved, name: group.name }),
           onError,
         },
       )
@@ -548,6 +550,28 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
       </>
     )
 
+  if (done) {
+    return (
+      <Modal
+        size={done.kind === 'group' ? 'lg' : undefined}
+        title={t('ep.pay.title')}
+        sub={`${t('ep.pay.cash')} · ${longDate(today, lng)}`}
+        onClose={onClose}
+        foot={
+          <button type="button" className="btn primary" onClick={onClose}>
+            {t('ep.receipt.done')}
+          </button>
+        }
+      >
+        {done.kind === 'one' ? (
+          <PaidOne saved={done.saved} name={done.name} email={done.email} />
+        ) : (
+          <PaidGroup saved={done.saved} name={done.name} />
+        )}
+      </Modal>
+    )
+  }
+
   return (
     <Modal
       size="lg"
@@ -583,5 +607,80 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
         </>
       )}
     </Modal>
+  )
+}
+
+/** After paying one person: what was paid, and the receipt by email and WhatsApp. */
+function PaidOne({ saved, name, email }: { saved: PaymentSaved; name: string; email: string | null }) {
+  const { t } = useTranslation()
+  const dueText = useDueText()
+  const [tapped, setTapped] = useState(false)
+  // The email goes out after the response; this follows it until it settles.
+  const live = usePaymentDetail(saved.payment.id).data
+  return (
+    <>
+      <div className="paid-hero">
+        <div className="ok">
+          <Icon name="check" size={26} />
+        </div>
+        <h3>{t('ep.receipt.paidTitle', { amount: money(saved.payment.amount), name })}</h3>
+        <p>{t('ep.pay.dueNow', { due: dueText(saved.balance) })}</p>
+      </div>
+      <div className="receipt-block">
+        <h4>{t('ep.receipt.title')}</h4>
+        <EmailReceipt
+          paymentId={saved.payment.id}
+          notifications={live?.notifications ?? saved.payment.notifications}
+          email={email}
+        />
+        <WhatsAppButton url={saved.whatsapp_url} tapped={tapped} onTap={() => setTapped(true)} />
+      </div>
+    </>
+  )
+}
+
+/** After a group payout: each member with their own WhatsApp button, marked once tapped. */
+function PaidGroup({ saved, name }: { saved: BatchSaved; name: string }) {
+  const { t } = useTranslation()
+  const [tapped, setTapped] = useState<Set<number>>(new Set())
+  const live = useBatchDetail(saved.batch.id).data ?? saved.batch
+  const links = new Map(saved.balances.map((b) => [b.employment_id, b.whatsapp_url]))
+  return (
+    <>
+      <div className="paid-hero">
+        <div className="ok">
+          <Icon name="check" size={26} />
+        </div>
+        <h3>{t('ep.receipt.paidTitle', { amount: money(saved.total), name })}</h3>
+        <p>{t('ep.pay.employeesCount', { count: live.items.length })}</p>
+      </div>
+      <div className="receipt-block">
+        <h4>{t('ep.receipt.membersTitle')}</h4>
+        <div className="c-list paid-members" style={{ marginTop: 0 }}>
+          {live.items.map((m) => {
+            const url = links.get(m.employment_id)
+            return (
+              <div className="list-row" key={m.payment_id}>
+                <Avatar name={m.name} size="sm" />
+                <div className="grow">
+                  <b>{m.name}</b>
+                  <ReceiptMark notifications={m.notifications} />
+                </div>
+                <span className="amt">{money(m.amount)}</span>
+                {url && (
+                  <WhatsAppButton
+                    compact
+                    url={url}
+                    label={t('ep.receipt.waFor', { name: m.name })}
+                    tapped={tapped.has(m.employment_id)}
+                    onTap={() => setTapped((all) => new Set(all).add(m.employment_id))}
+                  />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </>
   )
 }

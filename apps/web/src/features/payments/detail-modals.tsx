@@ -4,6 +4,12 @@ import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
 import { Avatar, LoadError, Loading } from '@/features/employer/ui/shared'
 import { useBatchDetail, usePaymentDetail } from '@/features/payments/api'
+import {
+  EmailReceipt,
+  ReceiptMark,
+  RowResend,
+  WhatsAppButton,
+} from '@/features/payments/receipts'
 import { formatPhone, money, niceDate } from '@/lib/format'
 
 function CloseFoot({ onClose }: { onClose: () => void }) {
@@ -15,7 +21,7 @@ function CloseFoot({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** One payment (design: openPaymentDetail). Payments are final: Close is the only action. */
+/** One payment (design: openPaymentDetail). Payments are final: only the receipt can be sent again. */
 export function PaymentDetailModal({ id, onClose }: { id: number; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage ?? 'en'
@@ -62,6 +68,11 @@ export function PaymentDetailModal({ id, onClose }: { id: number; onClose: () =>
               <b>{money(p.amount)}</b>
             </div>
           </dl>
+          <div className="receipt-block" style={{ marginTop: 16 }}>
+            <h4>{t('ep.receipt.title')}</h4>
+            <EmailReceipt paymentId={p.id} notifications={p.notifications} />
+            <WhatsAppButton url={p.whatsapp_url} />
+          </div>
         </>
       )}
     </Modal>
@@ -97,7 +108,9 @@ export function BatchDetailModal({ id, onClose }: { id: number; onClose: () => v
                 <Avatar name={m.name} size="sm" />
                 <div className="grow">
                   <b>{m.name}</b>
+                  <ReceiptMark notifications={m.notifications} />
                 </div>
+                <RowResend paymentId={m.payment_id} notifications={m.notifications} />
                 <span className="amt">{money(m.amount)}</span>
               </div>
             ))}

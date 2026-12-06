@@ -17,6 +17,7 @@ export type PaymentCreate = components['schemas']['PaymentCreate']
 export type BatchCreate = components['schemas']['BatchCreate']
 export type PaymentSaved = components['schemas']['PaymentSaved']
 export type BatchSaved = components['schemas']['BatchSaved']
+export type Notification = components['schemas']['NotificationOut']
 
 export type FeedType = 'all' | 'individual' | 'group'
 
@@ -131,9 +132,14 @@ export function useGroupPayouts(groupId: number) {
   })
 }
 
+/** While a receipt is still being sent, look again shortly. */
+const POLL_MS = 1500
+const hasPending = (list: Notification[] | undefined) => !!list?.some((n) => n.status === 'pending')
+
 export function usePaymentDetail(id: number) {
   return useQuery({
     queryKey: paymentKeys.detail(id),
+    refetchInterval: (q) => (hasPending(q.state.data?.notifications) ? POLL_MS : false),
     queryFn: async () => {
       const { data, response } = await api.GET('/api/v1/payments/{payment_id}', {
         params: { path: { payment_id: id } },
@@ -147,6 +153,8 @@ export function usePaymentDetail(id: number) {
 export function useBatchDetail(id: number) {
   return useQuery({
     queryKey: paymentKeys.batch(id),
+    refetchInterval: (q) =>
+      q.state.data?.items.some((m) => hasPending(m.notifications)) ? POLL_MS : false,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/v1/payment-batches/{batch_id}', {
         params: { path: { batch_id: id } },
@@ -201,4 +209,19 @@ export function usePayBatch() {
 
 export function newIdempotencyKey(): string {
   return crypto.randomUUID()
+}
+
+/** Send the receipt again on every channel that failed or was skipped. */
+export function useResendReceipt() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (paymentId: number) => {
+      const { data, response } = await api.POST('/api/v1/payments/{payment_id}/notify', {
+        params: { path: { payment_id: paymentId } },
+      })
+      if (!data) throw failed('POST /payments/{id}/notify', response)
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+  })
 }

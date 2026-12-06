@@ -510,6 +510,26 @@
         "makePayment": "Make a payment",
         "makePaymentSub": "Pay one employee or a whole group in cash."
       }
+    },
+    "receipt": {
+      "title": "Receipt",
+      "sending": "Sending receipt email…",
+      "sent": "Receipt emailed",
+      "sentTo": "Receipt emailed to {{email}}",
+      "failed": "Receipt email failed",
+      "noEmail": "No email on file",
+      "notSetUp": "Email receipts are not set up",
+      "skipped": "Email not sent",
+      "none": "No receipt yet",
+      "resend": "Resend",
+      "wa": "Send receipt on WhatsApp",
+      "waSent": "Opened in WhatsApp",
+      "waShort": "WhatsApp",
+      "waSentShort": "Sent",
+      "waFor": "Send receipt to {{name}} on WhatsApp",
+      "paidTitle": "{{amount}} paid to {{name}}",
+      "done": "Done",
+      "membersTitle": "Receipts for each person"
     }
   }
 }
