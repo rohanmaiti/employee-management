@@ -32,3 +32,16 @@ export function useDueText() {
     return t('ep.prof.allSettled')
   }
 }
+
+/**
+ * After a form marks its bad fields (`.input.err`), bring the first one into view and focus
+ * it. Runs on the next frame so the error classes are already rendered.
+ */
+export function revealFirstError(root: ParentNode = document) {
+  requestAnimationFrame(() => {
+    const field = root.querySelector<HTMLElement>('.input.err')
+    if (!field) return
+    field.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    field.focus({ preventScroll: true })
+  })
+}
