@@ -180,7 +180,7 @@ def test_resend_picks_up_an_email_added_later(a: TestClient, outbox: list[EmailM
 
 def test_group_payout_notifies_each_member(a: TestClient, outbox: list[EmailMessage]) -> None:
     ravi = employee(a, "Ravi", "9876543210", email="ravi@example.com")
-    anita = employee(a, "Anita", "9123456789")
+    anita = employee(a, "Anita", "9123456789", has_whatsapp=True)
     body = {
         "name": "Masons",
         "color": "#0ea5e9",
@@ -202,6 +202,8 @@ def test_group_payout_notifies_each_member(a: TestClient, outbox: list[EmailMess
 
     links = {m["employment_id"]: m["whatsapp_url"] for m in saved["balances"]}
     assert links[anita["id"]].startswith("https://wa.me/919123456789?text=")
+    # Ravi's number is not marked as on WhatsApp: SMS only.
+    assert links[ravi["id"]] is None
     sms = {m["employment_id"]: m["sms_url"] for m in saved["balances"]}
     assert sms[anita["id"]].startswith("sms:+919123456789?&body=")
     detail = a.get(f"{BATCHES}/{saved['batch']['id']}").json()
@@ -211,7 +213,7 @@ def test_group_payout_notifies_each_member(a: TestClient, outbox: list[EmailMess
 
 
 def test_whatsapp_link_is_encoded(a: TestClient) -> None:
-    ravi = employee(a, "রবি", "9876543210", language="bn")
+    ravi = employee(a, "রবি", "9876543210", language="bn", has_whatsapp=True)
     saved = pay(a, ravi["id"], "500")
     url = urlparse(saved["whatsapp_url"])
     assert (url.scheme, url.netloc, url.path) == ("https", "wa.me", "/919876543210")
@@ -225,7 +227,7 @@ def test_whatsapp_link_is_encoded(a: TestClient) -> None:
 
 
 def test_sms_link_is_encoded(a: TestClient) -> None:
-    ravi = employee(a, "রবি", "9876543210", language="bn")
+    ravi = employee(a, "রবি", "9876543210", language="bn", has_whatsapp=True)
     saved = pay(a, ravi["id"], "500")
     sms = saved["sms_url"]
     assert sms.startswith("sms:+919876543210?&body=")
@@ -244,6 +246,28 @@ def test_receipt_signs_off_with_the_company(a: TestClient) -> None:
     assert body(pay(a, ravi["id"], "100")).endswith("\n\nThank you.")
     assert a.patch("/api/v1/auth/me", json={"company_name": "Maiti Traders"}).status_code == 200
     assert body(pay(a, ravi["id"], "100")).endswith("\n\nMaiti Traders\nThank you.")
+
+
+def test_whatsapp_link_only_when_marked(a: TestClient) -> None:
+    ravi = employee(a, "Ravi", "9876543210")
+    assert ravi["has_whatsapp"] is False
+    saved = pay(a, ravi["id"], "100")
+    assert saved["whatsapp_url"] is None
+    assert saved["sms_url"].startswith("sms:")
+    detail = a.get(f"{PAYMENTS}/{saved['payment']['id']}").json()
+    assert detail["whatsapp_url"] is None
+
+    # Turning it on applies to the receipt links from then on, old payments included.
+    updated = a.patch(f"{EMPLOYEES}/{ravi['id']}", json={"has_whatsapp": True}).json()
+    assert updated["has_whatsapp"] is True
+    detail = a.get(f"{PAYMENTS}/{saved['payment']['id']}").json()
+    assert detail["whatsapp_url"].startswith("https://wa.me/919876543210?text=")
+
+
+def test_other_employer_cannot_change_whatsapp(a: TestClient, employer_client: SignIn) -> None:
+    ravi = employee(a, "Ravi", "9876543210")
+    b = employer_client("b@example.com")
+    assert b.patch(f"{EMPLOYEES}/{ravi['id']}", json={"has_whatsapp": True}).status_code == 404
 
 
 def test_other_employer_cannot_resend(a: TestClient, employer_client: SignIn) -> None:

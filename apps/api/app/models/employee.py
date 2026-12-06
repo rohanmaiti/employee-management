@@ -9,6 +9,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -17,6 +18,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -70,6 +72,8 @@ class Employment(Base):
     work_hours: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
     status: Mapped[str] = mapped_column(String(8), default="active", server_default="active")
     joined_at: Mapped[date] = mapped_column(Date, server_default=func.current_date())
+    # The employer says this number is on WhatsApp; only then is a WhatsApp receipt offered.
+    has_whatsapp: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     employee: Mapped[Employee] = relationship(lazy="joined")
     group: Mapped["Group | None"] = relationship(lazy="joined")  # noqa: F821

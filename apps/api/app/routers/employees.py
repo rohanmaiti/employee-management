@@ -74,6 +74,7 @@ def _fields(employment: Employment, employer: Employer) -> dict:
         "language": employee.language,
         "status": employment.status,
         "joined_at": employment.joined_at,
+        "has_whatsapp": employment.has_whatsapp,
         "group_id": employment.group_id,
         "rate": employment.rate,
         "ot_rate": employment.ot_rate,
@@ -200,6 +201,7 @@ def _new_employment(
         rate=terms.rate,
         ot_rate=terms.ot_rate,
         work_hours=terms.work_hours,
+        has_whatsapp=terms.has_whatsapp,
     )
     if terms.joined_at is not None:
         employment.joined_at = terms.joined_at
@@ -419,6 +421,8 @@ def update_employee(
             setattr(employee, field, value)
     if "joined_at" in changes:
         employment.joined_at = changes["joined_at"]
+    if changes.get("has_whatsapp") is not None:
+        employment.has_whatsapp = changes["has_whatsapp"]
     try:
         db.commit()
     except IntegrityError:

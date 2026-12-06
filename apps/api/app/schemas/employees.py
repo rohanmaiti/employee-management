@@ -71,6 +71,8 @@ class TermsIn(BaseModel):
     ot_rate: Rate | None = None
     work_hours: WorkHours | None = None
     joined_at: JoinedAt | None = None
+    # Whether the phone number is on WhatsApp (the employer's say-so; off by default).
+    has_whatsapp: bool = False
 
     @model_validator(mode="after")
     def _terms_match_group(self) -> Self:
@@ -127,6 +129,7 @@ class EmploymentUpdate(BaseModel):
     rate: Rate | None = None
     ot_rate: Rate | None = None
     work_hours: WorkHours | None = None
+    has_whatsapp: bool | None = None
 
 
 class EmployeeMatch(BaseModel):
@@ -166,6 +169,7 @@ class EmploymentOut(BaseModel):
     language: Language
     status: Status
     joined_at: date
+    has_whatsapp: bool
     group_id: int | None
     # Own terms; all empty while in a group. What is actually paid is `effective_terms`.
     rate: Decimal | None

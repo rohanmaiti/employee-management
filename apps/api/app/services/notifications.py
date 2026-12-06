@@ -120,8 +120,13 @@ def build_receipt(db: Session, payment: Payment) -> Receipt:
     )
 
 
-def whatsapp_url(db: Session, payment: Payment) -> str:
-    """wa.me link to the employee's number with the receipt filled in."""
+def whatsapp_url(db: Session, payment: Payment) -> str | None:
+    """wa.me link to the employee's number with the receipt filled in.
+
+    None unless the employer marked the number as being on WhatsApp: then only SMS is offered.
+    """
+    if not payment.employment.has_whatsapp:
+        return None
     _, body = receipt_text(build_receipt(db, payment))
     number = payment.employment.employee.phone.lstrip("+")
     return f"https://wa.me/{number}?text={quote(body, safe='')}"

@@ -64,7 +64,8 @@ class PaymentOut(BaseModel):
 class PaymentDetail(PaymentOut):
     employment: PersonContact
     # Open the employer's WhatsApp / Messages app with the receipt filled in.
-    whatsapp_url: str
+    # None when the number is not marked as on WhatsApp.
+    whatsapp_url: str | None
     sms_url: str
 
 
@@ -79,7 +80,8 @@ class PaymentSaved(BaseModel):
     payment: PaymentOut
     # The employee's balance after this payment (negative: an advance).
     balance: Decimal
-    whatsapp_url: str
+    # None when the number is not marked as on WhatsApp.
+    whatsapp_url: str | None
     sms_url: str
 
 
@@ -123,7 +125,8 @@ class BatchDetail(BaseModel):
 class MemberBalance(BaseModel):
     employment_id: int
     balance: Decimal
-    whatsapp_url: str
+    # None when the number is not marked as on WhatsApp.
+    whatsapp_url: str | None
     sms_url: str
 
 
