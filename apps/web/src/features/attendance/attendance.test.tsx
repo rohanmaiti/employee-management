@@ -134,7 +134,7 @@ describe('attendance', () => {
     expect(screen.getAllByText('₹1,260').length).toBeGreaterThan(0)
     expect(screen.getByText('1 present · 1 absent')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save all (2)' }))
     const dialog = await screen.findByRole('dialog', { name: 'Save attendance?' })
     expect(dialog).toHaveTextContent('8h × ₹120 + 2h OT × ₹150')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
@@ -175,9 +175,10 @@ describe('attendance', () => {
     expect(screen.getByText('2 selected')).toBeInTheDocument()
     // Row toggles still work while several are ticked.
     await userEvent.click(within(toggle('Anita Das')).getByRole('button', { name: 'Absent' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Stop selecting' }))
+    expect(screen.queryByRole('checkbox', { name: 'Select all' })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save all (2)' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm' }))
     await vi.waitFor(() =>
       expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
@@ -204,7 +205,7 @@ describe('attendance', () => {
     )
     await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Absent' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save all (1)' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Ravi Kumar will be changed to absent.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
@@ -229,10 +230,39 @@ describe('attendance', () => {
     const regular = screen.getByRole('textbox', { name: 'Regular' })
     await userEvent.clear(regular)
     await userEvent.type(regular, '0')
-    await userEvent.click(screen.getByRole('button', { name: 'Save 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save all (1)' }))
     expect(await screen.findByText('Check hours for Ravi Kumar')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+  })
+
+  it('saves one person at a time from their own row', async () => {
+    let rows = [person(10, 'Ravi Kumar'), person(11, 'Anita Das')]
+    const calls = mockApi((request, url) => {
+      if (url.pathname === '/api/v1/attendance') return Response.json(dayOf(TODAY, rows))
+      if (url.pathname === '/api/v1/attendance/today' && request.method === 'PUT') {
+        rows = [person(10, 'Ravi Kumar', PRESENT), person(11, 'Anita Das')]
+        return Response.json(dayOf(TODAY, rows))
+      }
+    })
+    renderAt('/employer/attendance')
+    await screen.findByText('Ravi Kumar')
+
+    // Untouched rows have no Save of their own; touching one adds it.
+    expect(screen.queryByRole('button', { name: 'Save Ravi Kumar' })).not.toBeInTheDocument()
+    await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Present' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save Ravi Kumar' }))
+
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+      date: TODAY,
+      present: [{ employment_id: 10, regular_hours: '8', overtime_hours: '0' }],
+      absent: [],
+    })
+    expect(await screen.findByText('Ravi Kumar marked present')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Anita is still to do.
+    expect(toggle('Anita Das')).toBeInTheDocument()
   })
 
   it('filters by name and by present / absent', async () => {

@@ -162,12 +162,54 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
     setEditing((all) => new Set(all).add(row.employment_id))
   }
 
+  const badHours = (r: AttendanceRow) => {
+    const d = draftFor(r)
+    const total = clampHours(d.reg) + clampHours(d.ot)
+    return d.present && (total > 24 || total === 0)
+  }
+
+  const [savingId, setSavingId] = useState<number | null>(null)
+  /** Save one row straight away: taking attendance person by person. */
+  const saveOne = (row: AttendanceRow) => {
+    if (badHours(row)) {
+      toast(t('ep.att.checkHours', { name: row.name }), t('ep.att.checkHoursSub'))
+      return
+    }
+    const d = draftFor(row)
+    const id = row.employment_id
+    setSavingId(id)
+    save.mutate(
+      {
+        date,
+        present: d.present
+          ? [{ employment_id: id, regular_hours: hoursOut(d.reg), overtime_hours: hoursOut(d.ot) }]
+          : [],
+        absent: d.present ? [] : [id],
+      },
+      {
+        onSettled: () => setSavingId(null),
+        onSuccess: (result) => {
+          if (result.kind === 'not-today') {
+            toast(t('ep.att.dayChanged'), t('ep.att.dayChangedSub'))
+            setDate(todayIso())
+            return
+          }
+          forget([id])
+          setFlash(new Set([id]))
+          toast(
+            d.present
+              ? t('ep.att.savedOnePresent', { name: row.name })
+              : t('ep.att.savedOneAbsent', { name: row.name }),
+            d.present ? t('ep.att.earnedToday', { amount: money(earn(d, row)) }) : undefined,
+          )
+        },
+        onError: () => toast(t('common.saveError')),
+      },
+    )
+  }
+
   const review = () => {
-    const bad = presentRows.find((r) => {
-      const d = draftFor(r)
-      const total = clampHours(d.reg) + clampHours(d.ot)
-      return total > 24 || total === 0
-    })
+    const bad = presentRows.find(badHours)
     if (bad) {
       toast(t('ep.att.checkHours', { name: bad.name }), t('ep.att.checkHoursSub'))
       return
@@ -368,9 +410,18 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
             </div>
 
             {editable && (
-              <div className="att-bar">
+              <div className={`att-bar ${multi ? 'multi' : ''}`}>
                 {multi ? (
                   <>
+                    <button
+                      type="button"
+                      className="btn sm x-btn"
+                      onClick={endMulti}
+                      aria-label={t('ep.att.exitMulti')}
+                      title={t('ep.att.exitMulti')}
+                    >
+                      <Icon name="x" size={16} />
+                    </button>
                     <label className="check">
                       <input
                         type="checkbox"
@@ -387,7 +438,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                     </div>
                     <button
                       type="button"
-                      className="btn sm"
+                      className="btn sm mark-p"
                       onClick={() => markPicked(true)}
                       disabled={!pickedRows.length}
                     >
@@ -396,15 +447,12 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                     </button>
                     <button
                       type="button"
-                      className="btn sm"
+                      className="btn sm mark-a"
                       onClick={() => markPicked(false)}
                       disabled={!pickedRows.length}
                     >
                       <Icon name="x" size={15} />
                       {t('ep.att.absent')}
-                    </button>
-                    <button type="button" className="btn sm primary" onClick={endMulti}>
-                      {t('ep.att.done')}
                     </button>
                   </>
                 ) : (
@@ -414,9 +462,11 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                       className="btn sm"
                       onClick={() => setMulti(true)}
                       disabled={!editableRows.length}
+                      aria-label={t('ep.att.markMultiple')}
                     >
                       <Icon name="check" size={15} />
-                      {t('ep.att.markMultiple')}
+                      <span className="long">{t('ep.att.markMultiple')}</span>
+                      <span className="short">{t('ep.att.markMultipleShort')}</span>
                     </button>
                     <div className="info">
                       {editableRows.length ? (
@@ -435,7 +485,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                       disabled={!editableRows.length}
                     >
                       <Icon name="check" size={15} />
-                      {t('ep.att.save', { count: editableRows.length })}
+                      {t('ep.att.saveAll', { count: editableRows.length })}
                     </button>
                   </>
                 )}
@@ -463,6 +513,14 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                       onPick={() => togglePick(row)}
                       onChange={(change) => setDraft(row, change)}
                       onCancel={row.record ? () => forget([row.employment_id]) : undefined}
+                      // A row offers its own Save once touched; untouched rows go with "Save all".
+                      onSave={
+                        !multi && (drafts[row.employment_id] || row.record)
+                          ? () => saveOne(row)
+                          : undefined
+                      }
+                      saving={savingId === row.employment_id}
+                      busy={save.isPending}
                     />
                   ) : (
                     <ReadRow
@@ -617,6 +675,9 @@ function EditRow({
   onPick,
   onChange,
   onCancel,
+  onSave,
+  saving,
+  busy,
 }: {
   row: AttendanceRow
   draft: Draft
@@ -626,6 +687,10 @@ function EditRow({
   onPick: () => void
   onChange: (change: Partial<Draft>) => void
   onCancel?: () => void
+  /** Missing while "Mark multiple" is on. */
+  onSave?: () => void
+  saving: boolean
+  busy: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -692,9 +757,26 @@ function EditRow({
       </div>
       <div className="ar-a">
         {onCancel && (
-          <button type="button" className="btn sm" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn sm x-btn"
+            onClick={onCancel}
+            aria-label={t('ep.att.cancelEdit', { name: row.name })}
+            title={t('common.cancel')}
+          >
             <Icon name="x" size={14} />
-            {t('common.cancel')}
+          </button>
+        )}
+        {onSave && (
+          <button
+            type="button"
+            className="btn sm primary"
+            onClick={onSave}
+            disabled={busy}
+            aria-label={t('ep.att.saveName', { name: row.name })}
+          >
+            <Icon name="check" size={14} />
+            {saving ? t('ep.att.saving') : t('common.save')}
           </button>
         )}
       </div>
