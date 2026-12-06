@@ -166,7 +166,11 @@
       "save_other": "{{count}} জন সেভ করুন",
       "savedToast": "সেভ হয়েছে: {{present}} জন উপস্থিত, {{absent}} জন অনুপস্থিত",
       "pickLabel": "{{name}}-কে বাছুন",
-      "statusOf": "{{name}} উপস্থিত না অনুপস্থিত"
+      "statusOf": "{{name}} উপস্থিত না অনুপস্থিত",
+      "colStatus": "অবস্থা",
+      "letterP": "উ",
+      "letterA": "অ",
+      "editName": "{{name}} বদলান"
     },
     "notFound": {
       "employee": "কর্মচারী পাওয়া যায়নি",

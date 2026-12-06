@@ -147,7 +147,10 @@ describe('attendance', () => {
     })
     expect(await screen.findByText('Saved: 1 present, 1 absent')).toBeInTheDocument()
     // Saved rows switch to the read view, each with Edit.
-    expect(await screen.findAllByRole('button', { name: 'Edit' })).toHaveLength(2)
+    expect(await screen.findAllByRole('button', { name: /^Edit/ })).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Edit Ravi Kumar' })).toBeInTheDocument()
+    expect(screen.getByText('P')).toHaveClass('st-ic', 'present')
+    expect(screen.getByText('A')).toHaveClass('st-ic', 'absent')
     expect(screen.queryByRole('group', { name: /present or absent/ })).not.toBeInTheDocument()
   })
 
@@ -194,7 +197,7 @@ describe('attendance', () => {
     })
     renderAt('/employer/attendance')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Edit/ }))
     expect(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Present' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -273,7 +276,7 @@ describe('attendance', () => {
     expect(calls.some((c) => c.query.includes(`date=${yesterday}`))).toBe(true)
     expect(screen.getByText('Nothing recorded')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.getByText('+2h OT')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Today' }))

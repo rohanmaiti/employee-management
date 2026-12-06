@@ -166,7 +166,11 @@
       "save_other": "Save {{count}}",
       "savedToast": "Saved: {{present}} present, {{absent}} absent",
       "pickLabel": "Select {{name}}",
-      "statusOf": "{{name}} present or absent"
+      "statusOf": "{{name}} present or absent",
+      "colStatus": "Status",
+      "letterP": "P",
+      "letterA": "A",
+      "editName": "Edit {{name}}"
     },
     "notFound": {
       "employee": "Employee not found",

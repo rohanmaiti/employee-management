@@ -227,15 +227,15 @@ table.table{width:100%;border-collapse:collapse}
 .att-bar{position:sticky;top:var(--topbar);z-index:6;display:flex;align-items:center;gap:14px;padding:10px 16px;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);box-shadow:0 6px 12px -10px rgba(17,24,39,.25)}
 .att-bar .info{flex:1;font-size:13px;color:var(--muted)}
 .att-bar .info b{color:var(--text)}
-.att-row{display:grid;grid-template-columns:28px minmax(200px,1.1fr) minmax(330px,1.6fr) 110px 100px;grid-template-areas:"c p h e a";align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .15s}
+.att-row{display:grid;grid-template-columns:28px minmax(180px,1.2fr) 172px minmax(230px,1.3fr) 100px 92px;grid-template-areas:"c p s h e a";align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .15s}
 .att-row:last-child{border-bottom:0}
 .att-row.on{background:#f3fbf5}
 .att-row .ar-c{grid-area:c;display:flex;align-items:center}
-.att-row .ar-p{grid-area:p}.att-row .ar-h{grid-area:h}.att-row .ar-e{grid-area:e;text-align:right}.att-row .ar-a{grid-area:a;display:flex;justify-content:flex-end;gap:6px}
+.att-row .ar-p{grid-area:p;min-width:0}.att-row .ar-s{grid-area:s}.att-row .ar-h{grid-area:h}.att-row .ar-e{grid-area:e;text-align:right}.att-row .ar-a{grid-area:a;display:flex;justify-content:flex-end;gap:6px}
 .att-row input.cb{width:20px;height:20px;accent-color:var(--green)}
 .att-row.flash{animation:flash 1.6s ease}
 @keyframes flash{0%,30%{background:var(--primary-100)}100%{background:transparent}}
-.st-ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.st-ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;line-height:1}
 .st-ic.present{background:var(--green)} .st-ic.absent{background:var(--red)}
 .hours{display:flex;gap:12px;align-items:flex-end;cursor:default}
 .hnum label{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
@@ -248,7 +248,7 @@ table.table{width:100%;border-collapse:collapse}
 .hnum.ot .stepper button,.hnum.ot .input{border-color:#c4b5fd}
 .hnum.ot .input{background:#faf5ff}
 .no-hours{font-size:12.5px;color:var(--faint)}
-.att-ed{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.pa-toggle{display:flex;width:max-content}
 .pa-toggle button{height:30px;padding:0 12px}
 .pa-toggle button.on.present{background:var(--green);color:#fff}
 .pa-toggle button.on.absent{background:#fee2e2;color:#b91c1c}
@@ -430,7 +430,8 @@ table.table{width:100%;border-collapse:collapse}
   .kpis.c5{grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid-2,.grid-side,.emp-grid{grid-template-columns:1fr}
   .att-th .ar-h{display:none}
-  .att-row{grid-template-columns:28px minmax(180px,1fr) auto 110px;grid-template-areas:"c p e a" ". h h h"}
+  .att-row{grid-template-columns:28px minmax(0,1fr) auto 100px 92px;grid-template-areas:"c p s e a" ". h h h h"}
+  .att-row.off .ar-h{display:none}
 }
 @media (max-width:900px){
   .ep{--topbar:56px}
@@ -475,9 +476,33 @@ table.table{width:100%;border-collapse:collapse}
   .table.list-m td.c-main{display:block;flex:1;min-width:0}
   .table.list-m td.c-end{display:block;text-align:right;flex:none}
   .m-meta{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .att-row{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"c p e" ". h h" ". a a";padding:12px 16px;gap:8px 12px}
+  /* Editing: name + toggle, then hours + earned (absent rows stay one line). */
+  .att-row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c p s" ". h e" ". a a";padding:12px 16px;gap:8px 10px}
+  .att-row .ar-c:empty{display:none}
+  .att-row:has(.ar-c:empty){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p s" "h e" "a a"}
+  .att-row .ar-e{align-self:end}
+  .att-row:not(.saved):has(.ar-a:empty){grid-template-areas:"c p s" ". h e"}
+  .att-row:not(.saved):has(.ar-c:empty):has(.ar-a:empty){grid-template-areas:"p s" "h e"}
   .att-row .ar-a:empty{display:none}
-  .att-row .ar-a{justify-content:flex-start}
+  .att-row .ar-a{justify-content:flex-end}
+  .att-row.off:not(.saved) .ar-h,.att-row.off:not(.saved) .ar-e{display:none}
+  .att-row.off:not(.saved){grid-template-areas:"c p s" ". a a"}
+  .att-row.off:not(.saved):has(.ar-c:empty){grid-template-areas:"p s" "a a"}
+  .att-row.off:not(.saved):has(.ar-a:empty){grid-template-areas:"c p s"}
+  .att-row.off:not(.saved):has(.ar-c:empty):has(.ar-a:empty){grid-template-areas:"p s"}
+  /* Saved: P/A circle, name and Edit on one line; hours and earned below. */
+  .att-row.saved{grid-template-areas:"c p a" ". h e"}
+  .att-row.saved:has(.ar-c:empty){grid-template-areas:"p a" "h e"}
+  .att-row.saved .ar-s{display:none}
+  .att-row.saved .ar-a{justify-content:flex-end;align-self:center}
+  .att-row.saved .ar-a:empty{display:block}
+  .att-row.saved.off{grid-template-areas:"c p a"}
+  .att-row.saved.off:has(.ar-c:empty){grid-template-areas:"p a"}
+  .att-row.att-th{grid-template-areas:"c p s"!important}
+  .att-row.att-th:has(.ar-c:empty){grid-template-areas:"p s"!important}
+  .att-row.saved.off .ar-h,.att-row.saved.off .ar-e{display:none}
+  .att-row .hours .stepper button{width:28px}
+  .att-row .hours .stepper .input{width:42px}
   .terms > div{padding:12px}
   .terms .tv{font-size:16px}
   .overlay{align-items:flex-end;padding:0}
@@ -519,8 +544,8 @@ table.table{width:100%;border-collapse:collapse}
   .att-tools .search{min-width:0}
   .att-tools select.input{flex:0 0 110px;min-width:0;padding-right:28px}
   .att-tools .chips{display:none}
-  .att-th .ar-h,.att-th .ar-a{display:none}
-  .att-row .ar-h:has(.no-hours){display:none}
+  .att-th .ar-h,.att-th .ar-a,.att-th .ar-e{display:none}
+  .att-th .ar-c:empty{display:none}
   .att-row.att-th{padding:7px 16px}
   .att-bar{padding:8px 16px}
   .att-tools{padding:8px 16px}

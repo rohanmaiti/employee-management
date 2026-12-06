@@ -445,6 +445,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
             <div className="att-row att-th">
               <div className="ar-c" />
               <div className="ar-p">{t('ep.att.colName')}</div>
+              <div className="ar-s">{t('ep.att.colStatus')}</div>
               <div className="ar-h">{t('ep.att.colHours')}</div>
               <div className="ar-e">{t('ep.att.colEarned')}</div>
               <div className="ar-a" />
@@ -628,7 +629,9 @@ function EditRow({
 }) {
   const { t } = useTranslation()
   return (
-    <div className={`att-row ${draft.present ? 'on' : ''} ${flash ? 'flash' : ''}`}>
+    <div
+      className={`att-row ${draft.present ? 'on' : 'off'} ${onCancel ? 'reedit' : ''} ${flash ? 'flash' : ''}`}
+    >
       <div className="ar-c">
         {pick !== undefined && (
           <input
@@ -641,46 +644,48 @@ function EditRow({
         )}
       </div>
       <Person row={row} />
-      <div className="ar-h">
-        <div className="att-ed">
-          <div className="seg pa-toggle" role="group" aria-label={t('ep.att.statusOf', { name: row.name })}>
-            <button
-              type="button"
-              className={draft.present ? 'on present' : ''}
-              aria-pressed={draft.present}
-              onClick={() => onChange({ present: true })}
-            >
-              {t('ep.att.present')}
-            </button>
-            <button
-              type="button"
-              className={draft.present ? '' : 'on absent'}
-              aria-pressed={!draft.present}
-              onClick={() => onChange({ present: false })}
-            >
-              {t('ep.att.absent')}
-            </button>
-          </div>
-          {draft.present && (
-            <div className="hours">
-              <Stepper
-                label={t('ep.att.regular')}
-                value={draft.reg}
-                less={t('ep.att.lessHours')}
-                more={t('ep.att.moreHours')}
-                onChange={(reg) => onChange({ reg })}
-              />
-              <Stepper
-                ot
-                label={t('ep.att.overtime')}
-                value={draft.ot}
-                less={t('ep.att.lessOt')}
-                more={t('ep.att.moreOt')}
-                onChange={(ot) => onChange({ ot })}
-              />
-            </div>
-          )}
+      <div className="ar-s">
+        <div className="seg pa-toggle" role="group" aria-label={t('ep.att.statusOf', { name: row.name })}>
+          <button
+            type="button"
+            className={draft.present ? 'on present' : ''}
+            aria-pressed={draft.present}
+            onClick={() => onChange({ present: true })}
+          >
+            {t('ep.att.present')}
+          </button>
+          <button
+            type="button"
+            className={draft.present ? '' : 'on absent'}
+            aria-pressed={!draft.present}
+            onClick={() => onChange({ present: false })}
+          >
+            {t('ep.att.absent')}
+          </button>
         </div>
+      </div>
+      <div className="ar-h">
+        {draft.present ? (
+          <div className="hours">
+            <Stepper
+              label={t('ep.att.regular')}
+              value={draft.reg}
+              less={t('ep.att.lessHours')}
+              more={t('ep.att.moreHours')}
+              onChange={(reg) => onChange({ reg })}
+            />
+            <Stepper
+              ot
+              label={t('ep.att.overtime')}
+              value={draft.ot}
+              less={t('ep.att.lessOt')}
+              more={t('ep.att.moreOt')}
+              onChange={(ot) => onChange({ ot })}
+            />
+          </div>
+        ) : (
+          <span className="no-hours">—</span>
+        )}
       </div>
       <div className="ar-e">
         <div className="earn">{money(draft.present ? earn(draft, row) : 0)}</div>
@@ -710,9 +715,10 @@ function ReadRow({
   const r = row.record
   if (!r) {
     return (
-      <div className="att-row">
+      <div className="att-row saved off">
         <div className="ar-c" />
         <Person row={row} />
+        <div className="ar-s" />
         <div className="ar-h">
           <span className="no-hours">{t('ep.att.nothing')}</span>
         </div>
@@ -725,36 +731,43 @@ function ReadRow({
   }
   const present = r.status === 'present'
   return (
-    <div className={`att-row ${flash ? 'flash' : ''}`}>
+    <div className={`att-row saved ${present ? '' : 'off'} ${flash ? 'flash' : ''}`}>
       <div className="ar-c">
-        <span className={`st-ic ${r.status}`}>
-          <Icon name={present ? 'check' : 'x'} size={13} />
+        <span className={`st-ic ${r.status}`} aria-hidden="true">
+          {present ? t('ep.att.letterP') : t('ep.att.letterA')}
         </span>
       </div>
       <Person row={row} />
+      <div className="ar-s">
+        <StatusPill status={r.status} />
+      </div>
       <div className="ar-h">
-        <span className="ro-hours">
-          <StatusPill status={r.status} />
-          {present && (
-            <>
-              <b className="num-t">{num(r.regular_hours)}h</b>
-              {Number(r.overtime_hours) > 0 && (
-                <span className="pill violet">
-                  {t('ep.att.otPill', { hours: num(r.overtime_hours) })}
-                </span>
-              )}
-            </>
-          )}
-        </span>
+        {present ? (
+          <span className="ro-hours">
+            <b className="num-t">{num(r.regular_hours)}h</b>
+            {Number(r.overtime_hours) > 0 && (
+              <span className="pill violet">
+                {t('ep.att.otPill', { hours: num(r.overtime_hours) })}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="no-hours">—</span>
+        )}
       </div>
       <div className="ar-e">
         <div className="earn">{money(r.earned)}</div>
       </div>
       <div className="ar-a">
         {onEdit && (
-          <button type="button" className="btn sm" onClick={onEdit}>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={onEdit}
+            aria-label={t('ep.att.editName', { name: row.name })}
+          >
             <Icon name="edit" size={14} />
-            {t('employees.profile.edit')}
+            <span className="hide-m">{t('employees.profile.edit')}</span>
           </button>
         )}
       </div>
