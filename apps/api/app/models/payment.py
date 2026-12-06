@@ -66,6 +66,9 @@ class Payment(Base):
 
     employment: Mapped["Employment"] = relationship(lazy="joined")  # noqa: F821
     batch: Mapped[PaymentBatch | None] = relationship(back_populates="payments")
+    notifications: Mapped[list["Notification"]] = relationship(  # noqa: F821
+        order_by="Notification.channel", lazy="selectin"
+    )
 
     __table_args__ = (
         CheckConstraint("amount > 0", name="amount_positive"),

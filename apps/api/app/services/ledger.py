@@ -118,3 +118,19 @@ def paid_between(db: Session, employment_ids: Iterable[int], start: date | None 
     if start is not None:
         query = query.where(Payment.paid_on >= start)
     return db.scalar(query) or ZERO
+
+
+def balance_after(db: Session, payment: Payment) -> Decimal:
+    """The balance just after this payment: earned up to its day − payments up to it."""
+    earned_then = db.scalar(
+        select(func.coalesce(func.sum(Attendance.earned_amount), ZERO)).where(
+            Attendance.employment_id == payment.employment_id,
+            Attendance.date <= payment.paid_on,
+        )
+    )
+    paid_then = db.scalar(
+        select(func.coalesce(func.sum(Payment.amount), ZERO)).where(
+            Payment.employment_id == payment.employment_id, LIVE, Payment.id <= payment.id
+        )
+    )
+    return earned_then - paid_then

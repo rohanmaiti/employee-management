@@ -1,6 +1,7 @@
 """Database engine, session factory, declarative Base and the get_db dependency."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -28,6 +29,21 @@ class Base(DeclarativeBase):
             "pk": "pk_%(table_name)s",
         }
     )
+
+
+@contextmanager
+def background_session() -> Iterator[Session]:
+    """A session for work that runs after the response, when get_db's is closed."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def get_session_scope() -> Callable[[], AbstractContextManager[Session]]:
+    """FastAPI dependency: how background tasks open a session (tests swap it)."""
+    return background_session
 
 
 def get_db() -> Iterator[Session]:

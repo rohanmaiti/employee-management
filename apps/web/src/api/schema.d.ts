@@ -408,6 +408,9 @@ export interface paths {
         /**
          * Pay Employee
          * @description Pay one employee in cash. More than is due is fine: the rest is an advance.
+         *
+         *     The receipt goes out after the response (see services/notifications.py); it can
+         *     never fail the payment.
          */
         post: operations["pay_employee_api_v1_payments_post"];
         delete?: never;
@@ -527,6 +530,26 @@ export interface paths {
         get: operations["get_payment_api_v1_payments__payment_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Receipt
+         * @description Send the receipt again on every channel that failed or was skipped.
+         */
+        post: operations["resend_receipt_api_v1_payments__payment_id__notify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -690,6 +713,8 @@ export interface components {
             name: string;
             /** Amount */
             amount: string;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationOut"][];
         };
         /** BatchRef */
         BatchRef: {
@@ -1316,6 +1341,8 @@ export interface components {
             employment_id: number;
             /** Balance */
             balance: string;
+            /** Whatsapp Url */
+            whatsapp_url: string;
         };
         /** MemberPreview */
         MemberPreview: {
@@ -1337,6 +1364,24 @@ export interface components {
             earned: string;
             /** Paid */
             paid: string;
+        };
+        /**
+         * NotificationOut
+         * @description A receipt to the employee. `pending` until the send after the response finishes.
+         */
+        NotificationOut: {
+            /**
+             * Channel
+             * @constant
+             */
+            channel: "email";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sent" | "failed" | "skipped";
+            /** Error */
+            error?: string | null;
         };
         /** PaymentCreate */
         PaymentCreate: {
@@ -1364,7 +1409,11 @@ export interface components {
             note: string | null;
             method: components["schemas"]["PaymentMethod"];
             batch: components["schemas"]["BatchRef"] | null;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationOut"][];
             employment: components["schemas"]["PersonContact"];
+            /** Whatsapp Url */
+            whatsapp_url: string;
         };
         /** PaymentFeed */
         PaymentFeed: {
@@ -1400,12 +1449,16 @@ export interface components {
             note: string | null;
             method: components["schemas"]["PaymentMethod"];
             batch: components["schemas"]["BatchRef"] | null;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationOut"][];
         };
         /** PaymentSaved */
         PaymentSaved: {
             payment: components["schemas"]["PaymentOut"];
             /** Balance */
             balance: string;
+            /** Whatsapp Url */
+            whatsapp_url: string;
         };
         /** PaymentSummary */
         PaymentSummary: {
@@ -2647,6 +2700,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentDetail"];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_receipt_api_v1_payments__payment_id__notify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationOut"][];
                 };
             };
             /** @description No such payment, batch, employee or group for this employer */

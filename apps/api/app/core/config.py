@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     # Fernet key that encrypts Aadhaar numbers at rest. Required in production; in
     # development it falls back to a key derived from SESSION_SECRET (see core/aadhaar.py).
     aadhaar_key: str = ""
+    # Receipt emails. With no SMTP_HOST the email channel is skipped and, outside
+    # production, the receipt is logged instead (see services/notifications.py).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
 
     @property
     def is_production(self) -> bool:

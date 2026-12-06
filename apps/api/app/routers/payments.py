@@ -9,13 +9,13 @@ import datetime as dt
 from collections.abc import Callable
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import clock
-from app.core.db import get_db
+from app.core.db import get_db, get_session_scope
 from app.core.security import get_current_employer
 from app.models import (
     Employee,
@@ -38,6 +38,7 @@ from app.schemas.payments import (
     FeedIndividual,
     GroupPayout,
     MemberBalance,
+    NotificationOut,
     PaymentCreate,
     PaymentDetail,
     PaymentFeed,
@@ -48,7 +49,7 @@ from app.schemas.payments import (
     PersonRef,
     SummaryRange,
 )
-from app.services import ledger
+from app.services import ledger, notifications
 from app.services.groups import get_group
 
 router = APIRouter(tags=["payments"])
@@ -71,6 +72,13 @@ def _group_ref(batch: PaymentBatch) -> GroupRef:
     return GroupRef(id=batch.group.id, name=batch.group.name, color=batch.group.color)
 
 
+def _notifications(payment: Payment) -> list[NotificationOut]:
+    return [
+        NotificationOut(channel=n.channel, status=n.status, error=n.error)  # type: ignore[arg-type]
+        for n in payment.notifications
+    ]
+
+
 def _payment_out(payment: Payment) -> PaymentOut:
     batch = payment.batch
     return PaymentOut(
@@ -82,6 +90,7 @@ def _payment_out(payment: Payment) -> PaymentOut:
         batch=BatchRef(id=batch.id, group_id=batch.group_id, group_name=batch.group.name)
         if batch
         else None,
+        notifications=_notifications(payment),
     )
 
 
@@ -99,6 +108,7 @@ def _batch_detail(batch: PaymentBatch) -> BatchDetail:
                 employment_id=p.employment_id,
                 name=p.employment.employee.name,
                 amount=p.amount,
+                notifications=_notifications(p),
             )
             for p in live
         ],
@@ -173,17 +183,27 @@ def _commit_once(
 def _saved_payment(db: Session, employer: Employer, payment_id: int) -> PaymentSaved:
     payment = _my_payment(db, employer, payment_id)
     balance = ledger.balances(db, [payment.employment_id])[payment.employment_id]
-    return PaymentSaved(payment=_payment_out(payment), balance=balance)
+    return PaymentSaved(
+        payment=_payment_out(payment),
+        balance=balance,
+        whatsapp_url=notifications.whatsapp_url(db, payment),
+    )
 
 
 @router.post("/payments", status_code=status.HTTP_201_CREATED, responses=NOT_FOUND)
 def pay_employee(
     body: PaymentCreate,
+    background: BackgroundTasks,
     idempotency_key: str | None = IdempotencyHeader,
     employer: Employer = Depends(get_current_employer),
     db: Session = Depends(get_db),
+    session_scope: notifications.SessionScope = Depends(get_session_scope),
 ) -> PaymentSaved:
-    """Pay one employee in cash. More than is due is fine: the rest is an advance."""
+    """Pay one employee in cash. More than is due is fine: the rest is an advance.
+
+    The receipt goes out after the response (see services/notifications.py); it can
+    never fail the payment.
+    """
     if (replay := _replayed(db, employer, idempotency_key, "payment")) is not None:
         return _saved_payment(db, employer, replay)
 
@@ -198,7 +218,24 @@ def pay_employee(
     db.add(payment)
     db.flush()
     winner = _commit_once(db, employer, idempotency_key, "payment", lambda: payment.id)
+    if winner is None:
+        _notify(db, background, session_scope, [payment])
     return _saved_payment(db, employer, winner or payment.id)
+
+
+def _notify(
+    db: Session,
+    background: BackgroundTasks,
+    session_scope: notifications.SessionScope,
+    payments: list[Payment],
+) -> None:
+    """Record the receipts and send them after the response. Never raises."""
+    try:
+        pending = notifications.queue(db, payments)
+    except Exception:  # noqa: BLE001 - the payment is committed; a receipt must not undo it
+        db.rollback()
+        return
+    background.add_task(notifications.deliver, session_scope, pending)
 
 
 def _saved_batch(db: Session, employer: Employer, batch_id: int) -> BatchSaved:
@@ -206,10 +243,13 @@ def _saved_batch(db: Session, employer: Employer, batch_id: int) -> BatchSaved:
     detail = _batch_detail(batch)
     ids = [item.employment_id for item in detail.items]
     balances = ledger.balances(db, ids)
+    links = {p.employment_id: notifications.whatsapp_url(db, p) for p in batch.payments}
     return BatchSaved(
         batch=detail,
         total=detail.total,
-        balances=[MemberBalance(employment_id=i, balance=balances[i]) for i in ids],
+        balances=[
+            MemberBalance(employment_id=i, balance=balances[i], whatsapp_url=links[i]) for i in ids
+        ],
     )
 
 
@@ -220,9 +260,11 @@ def _saved_batch(db: Session, employer: Employer, batch_id: int) -> BatchSaved:
 )
 def pay_group(
     body: BatchCreate,
+    background: BackgroundTasks,
     idempotency_key: str | None = IdempotencyHeader,
     employer: Employer = Depends(get_current_employer),
     db: Session = Depends(get_db),
+    session_scope: notifications.SessionScope = Depends(get_session_scope),
 ) -> BatchSaved:
     """Pay several members of a group at once: one batch, one payment each, all or nothing."""
     if (replay := _replayed(db, employer, idempotency_key, "batch")) is not None:
@@ -263,6 +305,8 @@ def pay_group(
     db.flush()
     winner = _commit_once(db, employer, idempotency_key, "batch", lambda: batch.id)
     db.expire_all()
+    if winner is None:
+        _notify(db, background, session_scope, list(_my_batch(db, employer, batch.id).payments))
     return _saved_batch(db, employer, winner or batch.id)
 
 
@@ -528,7 +572,23 @@ def get_payment(
         employment=PersonContact(
             id=payment.employment_id, name=employee.name, phone=employee.phone
         ),
+        whatsapp_url=notifications.whatsapp_url(db, payment),
     )
+
+
+@router.post("/payments/{payment_id}/notify", responses=NOT_FOUND)
+def resend_receipt(
+    payment_id: int,
+    background: BackgroundTasks,
+    employer: Employer = Depends(get_current_employer),
+    db: Session = Depends(get_db),
+    session_scope: notifications.SessionScope = Depends(get_session_scope),
+) -> list[NotificationOut]:
+    """Send the receipt again on every channel that failed or was skipped."""
+    payment = _my_payment(db, employer, payment_id)
+    pending = notifications.queue(db, [payment], retry_only=True)
+    background.add_task(notifications.deliver, session_scope, pending)
+    return _notifications(payment)
 
 
 @router.get("/payment-batches/{batch_id}", responses=NOT_FOUND)

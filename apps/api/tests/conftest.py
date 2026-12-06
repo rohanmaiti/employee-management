@@ -5,6 +5,7 @@ transaction that is rolled back afterwards, so nothing a test writes is kept.
 """
 
 from collections.abc import Callable, Iterator
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.db import engine, get_db
+from app.core.db import engine, get_db, get_session_scope
 from app.main import app
 
 API_DIR = Path(__file__).resolve().parents[1]
@@ -49,6 +50,8 @@ def db() -> Iterator[Session]:
 def client(db: Session) -> Iterator[TestClient]:
     """An HTTP client for the app whose routes use the test's rolled-back session."""
     app.dependency_overrides[get_db] = lambda: db
+    # Background work (receipts) runs on the same session, after the response.
+    app.dependency_overrides[get_session_scope] = lambda: lambda: nullcontext(db)
     try:
         with TestClient(app) as test_client:
             yield test_client

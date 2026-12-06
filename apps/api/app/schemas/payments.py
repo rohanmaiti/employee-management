@@ -37,6 +37,18 @@ class BatchRef(BaseModel):
     group_name: str
 
 
+NotificationStatus = Literal["pending", "sent", "failed", "skipped"]
+
+
+class NotificationOut(BaseModel):
+    """A receipt to the employee. `pending` until the send after the response finishes."""
+
+    channel: Literal["email"]
+    status: NotificationStatus
+    # Why it failed or was skipped, e.g. "No email on file".
+    error: str | None = None
+
+
 class PaymentOut(BaseModel):
     id: int
     date: dt.date
@@ -44,10 +56,13 @@ class PaymentOut(BaseModel):
     note: str | None
     method: PaymentMethod
     batch: BatchRef | None
+    notifications: list[NotificationOut]
 
 
 class PaymentDetail(PaymentOut):
     employment: PersonContact
+    # Opens the employer's WhatsApp with the receipt filled in for this employee.
+    whatsapp_url: str
 
 
 class PaymentCreate(BaseModel):
@@ -61,6 +76,7 @@ class PaymentSaved(BaseModel):
     payment: PaymentOut
     # The employee's balance after this payment (negative: an advance).
     balance: Decimal
+    whatsapp_url: str
 
 
 class BatchItemIn(BaseModel):
@@ -87,6 +103,7 @@ class BatchMember(BaseModel):
     employment_id: int
     name: str
     amount: Decimal
+    notifications: list[NotificationOut]
 
 
 class BatchDetail(BaseModel):
@@ -102,6 +119,7 @@ class BatchDetail(BaseModel):
 class MemberBalance(BaseModel):
     employment_id: int
     balance: Decimal
+    whatsapp_url: str
 
 
 class BatchSaved(BaseModel):
