@@ -227,9 +227,8 @@ table.table{width:100%;border-collapse:collapse}
 .att-bar{position:sticky;top:var(--topbar);z-index:6;display:flex;align-items:center;gap:14px;padding:10px 16px;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);box-shadow:0 6px 12px -10px rgba(17,24,39,.25)}
 .att-bar .info{flex:1;font-size:13px;color:var(--muted)}
 .att-bar .info b{color:var(--text)}
-.att-row{display:grid;grid-template-columns:28px minmax(200px,1.3fr) minmax(250px,1.2fr) 130px 120px;grid-template-areas:"c p h e a";align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .15s}
+.att-row{display:grid;grid-template-columns:28px minmax(200px,1.1fr) minmax(330px,1.6fr) 110px 100px;grid-template-areas:"c p h e a";align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .15s}
 .att-row:last-child{border-bottom:0}
-.att-row.edit{cursor:pointer}
 .att-row.on{background:#f3fbf5}
 .att-row .ar-c{grid-area:c;display:flex;align-items:center}
 .att-row .ar-p{grid-area:p}.att-row .ar-h{grid-area:h}.att-row .ar-e{grid-area:e;text-align:right}.att-row .ar-a{grid-area:a;display:flex;justify-content:flex-end;gap:6px}
@@ -249,6 +248,10 @@ table.table{width:100%;border-collapse:collapse}
 .hnum.ot .stepper button,.hnum.ot .input{border-color:#c4b5fd}
 .hnum.ot .input{background:#faf5ff}
 .no-hours{font-size:12.5px;color:var(--faint)}
+.att-ed{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.pa-toggle button{height:30px;padding:0 12px}
+.pa-toggle button.on.present{background:var(--green);color:#fff}
+.pa-toggle button.on.absent{background:#fee2e2;color:#b91c1c}
 .earn{font-weight:700;font-variant-numeric:tabular-nums}
 .earn small{display:block;font-size:11px;color:var(--muted);font-weight:550}
 .lockline{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
@@ -541,8 +544,6 @@ table.table{width:100%;border-collapse:collapse}
   .kpi.click:hover{border-color:var(--border-strong)}
   .list-row.click:hover{background:var(--surface-2)}
   .table tr.click:hover td{background:#fafbfd}
-  .att-row.edit:hover{background:var(--surface-2)}
-  .att-row.on:hover{background:#ecf8ef}
   .cal .d:not(.blank):not(.future):not(.pre):hover{filter:brightness(.97)}
   .due-hero .btn:hover{background:rgba(255,255,255,.28)}
   .gcard:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px rgba(17,24,39,.2);border-color:var(--border-strong)}
@@ -562,7 +563,7 @@ table.table{width:100%;border-collapse:collapse}
   .btn.primary:active{background:var(--primary-hover)}
   .btn.danger-ghost:active{background:var(--red-50)}
   .btn.ghost:active,.icon-btn:active{background:var(--border)}
-  .nav a:active,.list-row.click:active,.member-pick label:not(.dis):active,.pick-row:active,.att-row.edit:not(.on):active,.gs-item:active{background:var(--surface-2)}
+  .nav a:active,.list-row.click:active,.member-pick label:not(.dis):active,.pick-row:active,.gs-item:active{background:var(--surface-2)}
   .table tr.click:active td{background:var(--surface-2)}
   .cal .d:not(.blank):not(.future):not(.pre):active{filter:brightness(.95)}
   .chip:active,.kpi.click:active,.gcard:active{border-color:var(--border-strong)}

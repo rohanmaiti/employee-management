@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -15,7 +15,7 @@ import { addDays, longDate, money, num, todayIso } from '@/lib/format'
 
 type Filter = 'all' | 'present' | 'absent'
 /** Hours as typed, so "7." survives while it is being typed. */
-type Draft = { sel: boolean; reg: string; ot: string }
+type Draft = { present: boolean; reg: string; ot: string }
 
 const clampHours = (v: string) => Math.max(0, Math.min(24, parseFloat(v) || 0))
 const hoursOut = (v: string) => String(Math.round(clampHours(v) * 100) / 100)
@@ -25,8 +25,9 @@ const earn = (d: Draft, row: AttendanceRow) =>
 const isPresent = (row: AttendanceRow) => row.record?.status === 'present'
 
 /**
- * The day sheet (design: viewAttendance, attRowHTML, renderAttBar, confirmAttendance).
- * Everyone is absent by default; tick who is present. Only today can be changed.
+ * The day sheet. Every unsaved row has a Present / Absent toggle (absent by default);
+ * "Mark multiple" adds checkboxes and sets many at once. Saved rows show read-only at the
+ * bottom until edited. Only today can be changed.
  */
 export function AttendancePage() {
   const [date, setDate] = useState(todayIso)
@@ -57,6 +58,8 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   const [filter, setFilter] = useState<Filter>('all')
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
   const [editing, setEditing] = useState<Set<number>>(new Set())
+  const [multi, setMulti] = useState(false)
+  const [picked, setPicked] = useState<Set<number>>(new Set())
   const [confirming, setConfirming] = useState(false)
   const [flash, setFlash] = useState<Set<number>>(new Set())
 
@@ -74,8 +77,8 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
     if (saved) return saved
     const r = row.record
     return r && r.status === 'present'
-      ? { sel: true, reg: num(r.regular_hours), ot: num(r.overtime_hours) }
-      : { sel: false, reg: num(row.effective_terms.work_hours), ot: '0' }
+      ? { present: true, reg: num(r.regular_hours), ot: num(r.overtime_hours) }
+      : { present: false, reg: num(row.effective_terms.work_hours), ot: '0' }
   }
   const setDraft = (row: AttendanceRow, change: Partial<Draft>) =>
     setDrafts((all) => ({ ...all, [row.employment_id]: { ...draftFor(row), ...change } }))
@@ -101,21 +104,40 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
     .sort((a, b) => Number(isLocked(a)) - Number(isLocked(b)))
 
   const editableRows = rows.filter(isEditable)
-  const selected = editableRows.filter((r) => draftFor(r).sel)
-  const toAbsent = editableRows.filter((r) => editing.has(r.employment_id) && !draftFor(r).sel)
-  const selectedTotal = selected.reduce((s, r) => s + earn(draftFor(r), r), 0)
+  const presentRows = editableRows.filter((r) => draftFor(r).present)
+  const absentRows = editableRows.filter((r) => !draftFor(r).present)
+  // Saved as present, now switched to absent: worth a warning before saving.
+  const toAbsent = absentRows.filter((r) => isPresent(r))
+  const presentTotal = presentRows.reduce((s, r) => s + earn(draftFor(r), r), 0)
   const visibleEditable = visible.filter(isEditable)
-  const allOn = visibleEditable.length > 0 && visibleEditable.every((r) => draftFor(r).sel)
-  const canSave = selected.length > 0 || editing.size > 0
+  const pickedRows = editableRows.filter((r) => picked.has(r.employment_id))
+  const allPicked =
+    visibleEditable.length > 0 && visibleEditable.every((r) => picked.has(r.employment_id))
 
-  const selectAll = (on: boolean) =>
+  const pickAll = (on: boolean) =>
+    setPicked((all) => {
+      const next = new Set(all)
+      visibleEditable.forEach((r) => (on ? next.add(r.employment_id) : next.delete(r.employment_id)))
+      return next
+    })
+  const togglePick = (row: AttendanceRow) =>
+    setPicked((all) => {
+      const next = new Set(all)
+      if (!next.delete(row.employment_id)) next.add(row.employment_id)
+      return next
+    })
+  const markPicked = (present: boolean) =>
     setDrafts((all) => {
       const next = { ...all }
-      visibleEditable.forEach((r) => {
-        next[r.employment_id] = { ...draftFor(r), sel: on }
+      pickedRows.forEach((r) => {
+        next[r.employment_id] = { ...draftFor(r), present }
       })
       return next
     })
+  const endMulti = () => {
+    setMulti(false)
+    setPicked(new Set())
+  }
 
   const forget = (ids: number[]) => {
     setDrafts((all) => {
@@ -128,6 +150,11 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
       ids.forEach((id) => next.delete(id))
       return next
     })
+    setPicked((all) => {
+      const next = new Set(all)
+      ids.forEach((id) => next.delete(id))
+      return next
+    })
   }
 
   const startEdit = (row: AttendanceRow) => {
@@ -136,7 +163,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   }
 
   const review = () => {
-    const bad = selected.find((r) => {
+    const bad = presentRows.find((r) => {
       const d = draftFor(r)
       const total = clampHours(d.reg) + clampHours(d.ot)
       return total > 24 || total === 0
@@ -145,20 +172,18 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
       toast(t('ep.att.checkHours', { name: bad.name }), t('ep.att.checkHoursSub'))
       return
     }
-    if (!selected.length && !toAbsent.length) {
-      forget([...editing])
-      return
-    }
+    if (!editableRows.length) return
     setConfirming(true)
   }
 
   const confirm = () => {
-    const presentIds = selected.map((r) => r.employment_id)
-    const absentIds = toAbsent.map((r) => r.employment_id)
+    const presentIds = presentRows.map((r) => r.employment_id)
+    const absentIds = absentRows.map((r) => r.employment_id)
+    const changed = toAbsent.length
     save.mutate(
       {
         date,
-        present: selected.map((r) => {
+        present: presentRows.map((r) => {
           const d = draftFor(r)
           return {
             employment_id: r.employment_id,
@@ -178,12 +203,11 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
           }
           forget([...presentIds, ...absentIds])
           setFlash(new Set([...presentIds, ...absentIds]))
-          const sub = t('ep.att.earnedToday', { amount: money(selectedTotal) })
+          endMulti()
+          const sub = t('ep.att.earnedToday', { amount: money(presentTotal) })
           toast(
-            t('ep.att.markedPresent', { count: presentIds.length }),
-            absentIds.length
-              ? `${sub} · ${t('ep.att.changedCount', { count: absentIds.length })}`
-              : sub,
+            t('ep.att.savedToast', { present: presentIds.length, absent: absentIds.length }),
+            changed ? `${sub} · ${t('ep.att.changedCount', { count: changed })}` : sub,
           )
         },
         onError: () => toast(t('common.saveError')),
@@ -345,35 +369,76 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
 
             {editable && (
               <div className="att-bar">
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    className="cb"
-                    checked={allOn}
-                    disabled={!visibleEditable.length}
-                    onChange={(e) => selectAll(e.target.checked)}
-                    aria-label={t('ep.att.selectAll')}
-                  />
-                  <span className="hide-m">{t('ep.att.selectAll')}</span>
-                </label>
-                <div className="info">
-                  {selected.length ? (
-                    <>
-                      <b>{t('ep.att.nSelected', { count: selected.length })}</b> ·{' '}
-                      {money(selectedTotal)}
-                    </>
-                  ) : editableRows.length ? (
-                    t('ep.att.tick')
-                  ) : (
-                    t('ep.att.saved')
-                  )}
-                </div>
-                <button type="button" className="btn primary sm" onClick={review} disabled={!canSave}>
-                  <Icon name="check" size={15} />
-                  {selected.length
-                    ? t('ep.att.makePresentN', { count: selected.length })
-                    : t('ep.att.makePresent')}
-                </button>
+                {multi ? (
+                  <>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        className="cb"
+                        checked={allPicked}
+                        disabled={!visibleEditable.length}
+                        onChange={(e) => pickAll(e.target.checked)}
+                        aria-label={t('ep.att.selectAll')}
+                      />
+                      <span className="hide-m">{t('ep.att.selectAll')}</span>
+                    </label>
+                    <div className="info">
+                      <b>{t('ep.att.nPicked', { count: pickedRows.length })}</b>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => markPicked(true)}
+                      disabled={!pickedRows.length}
+                    >
+                      <Icon name="check" size={15} />
+                      {t('ep.att.present')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => markPicked(false)}
+                      disabled={!pickedRows.length}
+                    >
+                      <Icon name="x" size={15} />
+                      {t('ep.att.absent')}
+                    </button>
+                    <button type="button" className="btn sm primary" onClick={endMulti}>
+                      {t('ep.att.done')}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => setMulti(true)}
+                      disabled={!editableRows.length}
+                    >
+                      <Icon name="check" size={15} />
+                      {t('ep.att.markMultiple')}
+                    </button>
+                    <div className="info">
+                      {editableRows.length ? (
+                        <>
+                          <b>{t('ep.att.barCounts', { present: presentRows.length, absent: absentRows.length })}</b>
+                          <span className="hide-m"> · {money(presentTotal)}</span>
+                        </>
+                      ) : (
+                        t('ep.att.saved')
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn primary sm"
+                      onClick={review}
+                      disabled={!editableRows.length}
+                    >
+                      <Icon name="check" size={15} />
+                      {t('ep.att.save', { count: editableRows.length })}
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
@@ -393,6 +458,8 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                       row={row}
                       draft={draftFor(row)}
                       flash={flash.has(row.employment_id)}
+                      pick={multi ? picked.has(row.employment_id) : undefined}
+                      onPick={() => togglePick(row)}
                       onChange={(change) => setDraft(row, change)}
                       onCancel={row.record ? () => forget([row.employment_id]) : undefined}
                     />
@@ -429,9 +496,9 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
           <p style={{ margin: 0 }} className="muted">
             {longDate(date, lng)}
           </p>
-          {selected.length > 0 && (
+          {presentRows.length > 0 && (
             <div className="c-list">
-              {selected.map((r) => {
+              {presentRows.map((r) => {
                 const d = draftFor(r)
                 const terms = r.effective_terms
                 return (
@@ -459,18 +526,20 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
           )}
           <dl className="summary">
             <dt>{t('ep.att.present')}</dt>
-            <dd>{selected.length}</dd>
-            {selected.some((r) => clampHours(draftFor(r).ot) > 0) && (
+            <dd>{presentRows.length}</dd>
+            <dt>{t('ep.att.absent')}</dt>
+            <dd>{absentRows.length}</dd>
+            {presentRows.some((r) => clampHours(draftFor(r).ot) > 0) && (
               <>
                 <dt>{t('ep.att.overtime')}</dt>
                 <dd>
-                  {num(selected.reduce((s, r) => s + clampHours(draftFor(r).ot), 0))}h
+                  {num(presentRows.reduce((s, r) => s + clampHours(draftFor(r).ot), 0))}h
                 </dd>
               </>
             )}
             <div className="total">
               <span>{t('ep.att.earnedTodayLabel')}</span>
-              <b>{money(selectedTotal)}</b>
+              <b>{money(presentTotal)}</b>
             </div>
           </dl>
           <p className="small muted" style={{ margin: '10px 0 0' }}>
@@ -543,60 +612,78 @@ function EditRow({
   row,
   draft,
   flash,
+  pick,
+  onPick,
   onChange,
   onCancel,
 }: {
   row: AttendanceRow
   draft: Draft
   flash: boolean
+  /** Set while "Mark multiple" is on: whether this row is ticked. */
+  pick?: boolean
+  onPick: () => void
   onChange: (change: Partial<Draft>) => void
   onCancel?: () => void
 }) {
   const { t } = useTranslation()
-  const toggle = () => onChange({ sel: !draft.sel })
-  const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('input,button,.hours')) return
-    toggle()
-  }
   return (
-    <div className={`att-row edit ${draft.sel ? 'on' : ''} ${flash ? 'flash' : ''}`} onClick={onRowClick}>
+    <div className={`att-row ${draft.present ? 'on' : ''} ${flash ? 'flash' : ''}`}>
       <div className="ar-c">
-        <input
-          type="checkbox"
-          className="cb"
-          checked={draft.sel}
-          onChange={toggle}
-          aria-label={t('ep.att.markLabel', { name: row.name })}
-        />
+        {pick !== undefined && (
+          <input
+            type="checkbox"
+            className="cb"
+            checked={pick}
+            onChange={onPick}
+            aria-label={t('ep.att.pickLabel', { name: row.name })}
+          />
+        )}
       </div>
       <Person row={row} />
       <div className="ar-h">
-        {draft.sel ? (
-          <div className="hours">
-            <Stepper
-              label={t('ep.att.regular')}
-              value={draft.reg}
-              less={t('ep.att.lessHours')}
-              more={t('ep.att.moreHours')}
-              onChange={(reg) => onChange({ reg })}
-            />
-            <Stepper
-              ot
-              label={t('ep.att.overtime')}
-              value={draft.ot}
-              less={t('ep.att.lessOt')}
-              more={t('ep.att.moreOt')}
-              onChange={(ot) => onChange({ ot })}
-            />
+        <div className="att-ed">
+          <div className="seg pa-toggle" role="group" aria-label={t('ep.att.statusOf', { name: row.name })}>
+            <button
+              type="button"
+              className={draft.present ? 'on present' : ''}
+              aria-pressed={draft.present}
+              onClick={() => onChange({ present: true })}
+            >
+              {t('ep.att.present')}
+            </button>
+            <button
+              type="button"
+              className={draft.present ? '' : 'on absent'}
+              aria-pressed={!draft.present}
+              onClick={() => onChange({ present: false })}
+            >
+              {t('ep.att.absent')}
+            </button>
           </div>
-        ) : (
-          <span className="no-hours">
-            {row.record ? t('ep.att.willBeSavedAbsent') : t('ep.att.absent')}
-          </span>
-        )}
+          {draft.present && (
+            <div className="hours">
+              <Stepper
+                label={t('ep.att.regular')}
+                value={draft.reg}
+                less={t('ep.att.lessHours')}
+                more={t('ep.att.moreHours')}
+                onChange={(reg) => onChange({ reg })}
+              />
+              <Stepper
+                ot
+                label={t('ep.att.overtime')}
+                value={draft.ot}
+                less={t('ep.att.lessOt')}
+                more={t('ep.att.moreOt')}
+                onChange={(ot) => onChange({ ot })}
+              />
+            </div>
+          )}
+        </div>
       </div>
       <div className="ar-e">
-        <div className="earn">{money(draft.sel ? earn(draft, row) : 0)}</div>
+        <div className="earn">{money(draft.present ? earn(draft, row) : 0)}</div>
       </div>
       <div className="ar-a">
         {onCancel && (

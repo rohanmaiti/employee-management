@@ -40,6 +40,15 @@ const PRESENT = {
   earned: '1260.00',
 }
 
+const ABSENT = {
+  status: 'absent' as const,
+  regular_hours: '0.00',
+  overtime_hours: '0.00',
+  rate: '120.00',
+  ot_rate: '150.00',
+  earned: '0.00',
+}
+
 function dayOf(date: string, rows: AttendanceRow[]): AttendanceDay {
   const present = rows.filter((r) => r.record?.status === 'present')
   return {
@@ -98,28 +107,35 @@ describe('attendance', () => {
     vi.unstubAllGlobals()
   })
 
-  it('marks people present with prefilled and edited hours', async () => {
+  const toggle = (name: string) => screen.getByRole('group', { name: `${name} present or absent` })
+
+  it('everyone starts absent; the toggle marks present with prefilled hours', async () => {
     let rows = [person(10, 'Ravi Kumar'), person(11, 'Anita Das')]
     const calls = mockApi((request, url) => {
       if (url.pathname === '/api/v1/attendance') return Response.json(dayOf(TODAY, rows))
       if (url.pathname === '/api/v1/attendance/today' && request.method === 'PUT') {
-        rows = [person(10, 'Ravi Kumar', PRESENT), rows[1]]
+        rows = [person(10, 'Ravi Kumar', PRESENT), person(11, 'Anita Das', ABSENT)]
         return Response.json(dayOf(TODAY, rows))
       }
     })
     renderAt('/employer/attendance')
 
-    expect(await screen.findByText('Tick who is present')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Ravi Kumar present' }))
+    expect(await screen.findByText('0 present · 2 absent')).toBeInTheDocument()
+    expect(within(await toggle('Ravi Kumar')).getByRole('button', { name: 'Absent' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Present' }))
     // Regular hours start at the work hours; overtime at 0.
     expect(screen.getByRole('textbox', { name: 'Regular' })).toHaveValue('8')
     await userEvent.click(screen.getByRole('button', { name: 'More overtime' }))
     await userEvent.click(screen.getByRole('button', { name: 'More overtime' }))
     // 8 × 120 + 2 × 150, live.
     expect(screen.getAllByText('₹1,260').length).toBeGreaterThan(0)
+    expect(screen.getByText('1 present · 1 absent')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Make present (1)' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Make present?' })
+    await userEvent.click(screen.getByRole('button', { name: 'Save 2' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Save attendance?' })
     expect(dialog).toHaveTextContent('8h × ₹120 + 2h OT × ₹150')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
 
@@ -127,28 +143,65 @@ describe('attendance', () => {
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
       date: TODAY,
       present: [{ employment_id: 10, regular_hours: '8', overtime_hours: '2' }],
-      absent: [],
+      absent: [11],
     })
-    expect(await screen.findByText('1 marked present')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(await screen.findByText('Saved: 1 present, 1 absent')).toBeInTheDocument()
+    // Saved rows switch to the read view, each with Edit.
+    expect(await screen.findAllByRole('button', { name: 'Edit' })).toHaveLength(2)
+    expect(screen.queryByRole('group', { name: /present or absent/ })).not.toBeInTheDocument()
   })
 
-  it('unticking a saved person while editing saves them as absent', async () => {
+  it('marks several at once and keeps saved rows at the bottom', async () => {
+    const calls = mockApi((request, url) => {
+      if (url.pathname === '/api/v1/attendance') {
+        return Response.json(
+          dayOf(TODAY, [person(9, 'Asha Saved', PRESENT), person(10, 'Ravi Kumar'), person(11, 'Anita Das')]),
+        )
+      }
+      if (request.method === 'PUT') return Response.json(dayOf(TODAY, []))
+    })
+    renderAt('/employer/attendance')
+    await screen.findByText('Asha Saved')
+    const names = screen.getAllByText(/^(Asha Saved|Ravi Kumar|Anita Das)$/).map((n) => n.textContent)
+    expect(names).toEqual(['Ravi Kumar', 'Anita Das', 'Asha Saved'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mark multiple' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    await userEvent.click(within(screen.getByText('2 selected').closest('.att-bar')!).getByRole('button', { name: 'Present' }))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    // Row toggles still work while several are ticked.
+    await userEvent.click(within(toggle('Anita Das')).getByRole('button', { name: 'Absent' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save 2' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm' }))
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+        date: TODAY,
+        present: [{ employment_id: 10, regular_hours: '8', overtime_hours: '0' }],
+        absent: [11],
+      }),
+    )
+  })
+
+  it('switching a saved person to absent warns before saving', async () => {
     const calls = mockApi((request, url) => {
       if (url.pathname === '/api/v1/attendance') {
         return Response.json(dayOf(TODAY, [person(10, 'Ravi Kumar', PRESENT)]))
       }
-      if (request.method === 'PUT') return Response.json(dayOf(TODAY, [person(10, 'Ravi Kumar')]))
+      if (request.method === 'PUT') return Response.json(dayOf(TODAY, [person(10, 'Ravi Kumar', ABSENT)]))
     })
     renderAt('/employer/attendance')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
-    const box = screen.getByRole('checkbox', { name: 'Ravi Kumar present' })
-    expect(box).toBeChecked()
-    await userEvent.click(box)
-    expect(screen.getByText('Will be saved as absent')).toBeInTheDocument()
+    expect(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Present' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Absent' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Make present' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save 1' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Ravi Kumar will be changed to absent.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
@@ -168,11 +221,12 @@ describe('attendance', () => {
       }
     })
     renderAt('/employer/attendance')
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Ravi Kumar present' }))
+    await screen.findByText('Ravi Kumar')
+    await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Present' }))
     const regular = screen.getByRole('textbox', { name: 'Regular' })
     await userEvent.clear(regular)
     await userEvent.type(regular, '0')
-    await userEvent.click(screen.getByRole('button', { name: 'Make present (1)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save 1' }))
     expect(await screen.findByText('Check hours for Ravi Kumar')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)
@@ -212,7 +266,7 @@ describe('attendance', () => {
       }
     })
     renderAt('/employer/attendance')
-    await screen.findByText('Tick who is present')
+    await screen.findByText('0 present · 1 absent')
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous day' }))
     expect(await screen.findByText(/is locked/)).toBeInTheDocument()
@@ -223,6 +277,6 @@ describe('attendance', () => {
     expect(screen.getByText('+2h OT')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Today' }))
-    expect(await screen.findByText('Tick who is present')).toBeInTheDocument()
+    expect(await screen.findByText('0 present · 1 absent')).toBeInTheDocument()
   })
 })
