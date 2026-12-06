@@ -140,7 +140,6 @@
       "moreHours": "More hours",
       "lessOt": "Less overtime",
       "moreOt": "More overtime",
-      "nothing": "Nothing recorded",
       "otPill": "+{{hours}}h OT",
       "empty": "No employees here.",
       "confirmTitle": "Save attendance?",
@@ -235,7 +234,9 @@
       "addedToast": "{{name}} added",
       "linkedToast": "{{name}} linked to your business",
       "updatedToast": "Employee updated",
-      "updatedSub": "New terms apply from the next attendance. Past days are unchanged."
+      "updatedSub": "New terms apply from the next attendance. Past days are unchanged.",
+      "waTitle": "Is this number on WhatsApp?",
+      "waHint": "Turn on to send payment receipts on WhatsApp. Otherwise receipts go by SMS."
     },
     "prof": {
       "back": "All employees",
@@ -254,6 +255,7 @@
       "last": "last {{date}}",
       "wageTerms": "Wage terms",
       "termsFoot": "OT {{ot}}/h · {{hours}}h a day · {{source}}",
+      "termsFootNoGroups": "OT {{ot}}/h · {{hours}}h a day",
       "groupSource": "{{name}} group",
       "ownTerms": "own terms",
       "deactivateTitle": "Deactivate {{name}}?",
@@ -282,7 +284,6 @@
       "colourN": "Colour {{color}}",
       "wageTerms": "Wage terms",
       "members": "Members",
-      "required": "Name, rate and work hours are required",
       "conflict": "That name is taken, or someone picked is already in a group",
       "created": "Group “{{name}}” created",
       "alreadyIn": "Already in {{name}} — remove there first",
@@ -300,7 +301,6 @@
       "defaultTerms": "Default wage terms",
       "defaultTermsSub": "Applied to every member",
       "saveTerms": "Save terms",
-      "termsRequired": "Rate and work hours are required",
       "noChanges": "No changes to save",
       "updateTitle": "Update group terms?",
       "updateBodyPre": "All",
@@ -385,6 +385,7 @@
       "group": "Group",
       "groupPayout": "Group payout",
       "searchPh": "Search employee or group",
+      "searchPhNoGroups": "Search employee",
       "noMatchPay": "No payments match",
       "clearFilters": "Clear filters",
       "clearAll": "Clear all",
@@ -397,7 +398,6 @@
       "type": "Type",
       "note": "Note",
       "amount": "Amount",
-      "total": "Total",
       "filterTitle": "Filter payments",
       "dateRange": "Date range",
       "from": "From",
@@ -462,28 +462,24 @@
       "maxAmount": "Max amount",
       "noPaymentsYet": "No payments yet",
       "noMatchFilters": "No payments match these filters",
-      "shownOf": "{{shown}} of {{count}} payments",
       "pageRange": "{{from}}–{{to}} of {{total}}",
       "pageOf": "Page {{page}} of {{pages}}",
       "prevPage": "Previous page",
       "nextPage": "Next page",
       "afterPayment": "After payment",
       "dueAmount": "Due {{amount}}",
-      "advanceAmount": "Advance {{amount}}"
+      "advanceAmount": "Advance {{amount}}",
+      "paidInTotalCount_one": "{{amount}} paid in total ({{count}} payment)",
+      "paidInTotalCount_other": "{{amount}} paid in total ({{count}} payments)"
     },
     "dash": {
-      "greeting": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening"
-      },
-      "sub": "Here's how {{name}} is doing today.",
       "totalPaid": "Total money paid",
       "thisMonth": "{{amount}} this month",
       "toPay_one": "{{count}} employee to pay",
       "toPay_other": "{{count}} employees to pay",
       "activeEmployees": "Active employees",
       "activeFoot": "{{groups}} · {{inactive}} inactive",
+      "activeFootNoGroups": "{{inactive}} inactive",
       "groups_one": "{{count}} group",
       "groups_other": "{{count}} groups",
       "absent": "{{count}} absent",
@@ -509,7 +505,13 @@
         "markAttendanceSub": "Tick who is present; hours are prefilled.",
         "makePayment": "Make a payment",
         "makePaymentSub": "Pay one employee or a whole group in cash."
-      }
+      },
+      "greeting": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "sub": "Here's how {{name}} is doing today."
     },
     "receipt": {
       "title": "Receipt",
@@ -533,7 +535,130 @@
       "smsFor": "Send receipt to {{name}} by SMS",
       "paidTitle": "{{amount}} paid to {{name}}",
       "done": "Done",
+      "waAgain": "Send again on WhatsApp",
+      "smsAgain": "Send again by SMS",
+      "alreadySent": "The receipt has already been sent. Send it again only if they ask for it.",
+      "sendLead": "Send receipt:",
+      "sendAgainLead": "Send again:",
       "membersTitle": "Receipts for each person"
+    },
+    "profile": {
+      "title": "Profile",
+      "menu": "Account menu",
+      "sub": "Your details and app language.",
+      "company": "Company name",
+      "companyPlaceholder": "e.g. Maiti Traders",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "emailHint": "From your Google sign-in. It can’t be changed here.",
+      "languageHint": "Menus and labels in this app.",
+      "saved": "Profile saved",
+      "err": {
+        "firstRequired": "Please add your first name to continue",
+        "phoneDigits": "Phone number must be 10 digits",
+        "phoneInvalid": "That phone number doesn’t look right. Check it and try again"
+      }
+    },
+    "err": {
+      "phoneMissing": "Please add a phone number to continue",
+      "phoneDigits": "Phone number must be 10 digits",
+      "nameMissing": "Please add the employee’s name to continue",
+      "emailInvalid": "Please enter a valid email address, or leave it empty",
+      "aadhaarDigits": "Aadhaar number must be 12 digits",
+      "rateMissing": "Please add the hourly rate to continue",
+      "rateInvalid": "Hourly rate must be more than ₹0",
+      "otInvalid": "OT rate must be more than ₹0, or leave it empty",
+      "workInvalid": "Working hours must be more than 0 and at most 24",
+      "joinedInvalid": "Joining date can’t be in the future",
+      "groupNameMissing": "Please add a group name to continue"
     }
+  },
+  "help": {
+    "title": "Help",
+    "sub": "Questions, problems or ideas? Get in touch.",
+    "contactLead": "For any help with the app, contact {{name}}.",
+    "whatsapp": "WhatsApp {{phone}}",
+    "email": "Email {{email}}",
+    "whatsappText": "Hi, I need help with Employee Management.",
+    "emailSubject": "Help with Employee Management"
+  },
+  "site": {
+    "nav": {
+      "label": "Site",
+      "home": "Home",
+      "about": "About owner",
+      "contact": "Contact",
+      "signIn": "Sign in",
+      "signedIn": "Signed in · Open app",
+      "menu": "Menu"
+    },
+    "home": {
+      "badge": "For small employers",
+      "heading": "Workers, attendance and wages in one place",
+      "intro": "Mark daily attendance, track hourly pay with overtime, and record cash payments, with a clear balance for every worker.",
+      "bookTrial": "Book a free trial",
+      "employerLogin": "Employer login",
+      "features": {
+        "people": {
+          "title": "Your people",
+          "body": "Keep every worker's details and wage terms, alone or in groups."
+        },
+        "attendance": {
+          "title": "Daily attendance",
+          "body": "Mark today's attendance and hours in seconds; earnings are worked out for you."
+        },
+        "payments": {
+          "title": "Cash payments",
+          "body": "Record payments, see who is due, and send receipts by WhatsApp, SMS or email."
+        }
+      }
+    },
+    "about": {
+      "photoAlt": "Photo of {{name}}",
+      "role": "Software Engineer · Builder of this app",
+      "bio": "I'm a student of Chitkara University, Himachal Pradesh, graduating in 2026 with a 9.8 CGPA. I've spent 1.7 years as an SDE-1 at WizCommerce, and I built this app to make running a small workforce simpler.",
+      "education": {
+        "title": "Chitkara University, Himachal Pradesh",
+        "body": "Graduate, class of 2026 · CGPA 9.8"
+      },
+      "work": {
+        "title": "SDE-1, WizCommerce",
+        "body": "1.7 years of experience"
+      }
+    },
+    "contact": {
+      "heading": "Get in touch",
+      "trialHeading": "Book a free trial",
+      "intro": "Tell us a little about you and your business. We usually reply within a day.",
+      "name": "Name",
+      "company": "Company",
+      "optional": "(optional)",
+      "phone": "Phone",
+      "emailField": "Email",
+      "message": "Message",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "sendWhatsapp": "Send on WhatsApp",
+      "sendEmail": "Send by email",
+      "how": "This opens WhatsApp or your email app with your message ready. Just press Send.",
+      "sent": "Your message is ready in the app that opened. Press Send there to reach us.",
+      "trialMessage": "I'd like to book a free trial.",
+      "err": {
+        "name": "Please add your name",
+        "reach": "Please add a phone number or an email so we can reply",
+        "email": "That email address doesn't look right"
+      },
+      "out": {
+        "greeting": "Hi {{name}},",
+        "subject": "Enquiry from {{name}}"
+      }
+    },
+    "notFound": {
+      "heading": "Page not found",
+      "body": "The page you're looking for doesn't exist or has moved.",
+      "home": "Go home",
+      "dashboard": "Go to dashboard"
+    },
+    "tagline": "Simple workforce management for small employers."
   }
 }
