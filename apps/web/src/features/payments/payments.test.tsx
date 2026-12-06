@@ -1,0 +1,331 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { EmploymentDetail } from '@/features/employees/api'
+import i18n from '@/i18n'
+import { todayIso } from '@/lib/format'
+import { routes } from '@/routes'
+
+const EMPLOYER = { role: 'employer', id: 1, email: 'boss@example.com', name: 'Boss', language: 'en' }
+const TODAY = todayIso()
+const MASONS_REF = { id: 5, name: 'Masons', color: '#0ea5e9' }
+
+const RAVI: EmploymentDetail = {
+  id: 10,
+  employee_id: 100,
+  name: 'Ravi Kumar',
+  phone: '+919876543210',
+  email: null,
+  aadhaar_masked: null,
+  aadhaar_number: null,
+  language: 'en',
+  status: 'active',
+  joined_at: '2026-01-15',
+  group_id: null,
+  rate: '100.00',
+  ot_rate: null,
+  work_hours: '8.00',
+  effective_terms: { rate: '100.00', ot_rate: '100.00', work_hours: '8.00', source: 'own', group: null },
+  balance: '800.00',
+  today_status: 'present',
+  can_edit_identity: true,
+  earned_total: '800.00',
+  paid_total: '0.00',
+  payments_count: 0,
+  last_payment_date: null,
+}
+
+const SUMMARY = {
+  paid_in_range: '5000.00',
+  count_in_range: 3,
+  due_total: '800.00',
+  due_count: 1,
+  batch_count: 1,
+  paid_via_groups: '3000.00',
+}
+
+const FEED = {
+  items: [
+    {
+      kind: 'individual',
+      id: 1,
+      date: TODAY,
+      amount: '2000.00',
+      note: 'Advance',
+      employment: { id: 10, name: 'Ravi Kumar' },
+    },
+    {
+      kind: 'group',
+      batch_id: 7,
+      date: '2026-11-30',
+      note: 'Weekly',
+      group: MASONS_REF,
+      people_count: 2,
+      amount: '3000.00',
+    },
+  ],
+  count: 2,
+  total_amount: '5000.00',
+}
+
+const GROUP = {
+  ...MASONS_REF,
+  rate: '120.00',
+  ot_rate: '150.00',
+  work_hours: '8.00',
+  created_on: '2026-12-01',
+  member_count: 2,
+  member_preview: [],
+  due_total: '1500.00',
+}
+const GROUP_DETAIL = {
+  ...GROUP,
+  kpis: {
+    member_count: 2,
+    paid_all_time: '0.00',
+    paid_this_month: '0.00',
+    pending_total: '1500.00',
+    overpaid_total: '0.00',
+  },
+  members: [
+    { employment_id: 11, name: 'Anita Das', balance: '1000.00' },
+    { employment_id: 12, name: 'Sumit Roy', balance: '500.00' },
+  ],
+}
+
+type Call = { method: string; path: string; query: string; body?: unknown; key: string | null }
+
+function mockApi(handler: (request: Request, url: URL) => Response | undefined) {
+  const calls: Call[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const url = new URL(request.url)
+      const body =
+        request.method === 'GET' ? undefined : await request.clone().json().catch(() => undefined)
+      calls.push({
+        method: request.method,
+        path: url.pathname,
+        query: url.search,
+        body,
+        key: request.headers.get('Idempotency-Key'),
+      })
+      if (url.pathname === '/api/v1/auth/me') return Response.json(EMPLOYER)
+      const answer = handler(request, url)
+      if (answer) return answer
+      if (url.pathname === '/api/v1/payments/summary') return Response.json(SUMMARY)
+      if (url.pathname === '/api/v1/payments/feed') return Response.json(FEED)
+      if (url.pathname === '/api/v1/groups') return Response.json([GROUP])
+      if (url.pathname === '/api/v1/groups/5') return Response.json(GROUP_DETAIL)
+      if (url.pathname === '/api/v1/groups/5/payouts') return Response.json([])
+      if (url.pathname === '/api/v1/groups/5/events') return Response.json([])
+      if (url.pathname === '/api/v1/employees/10') return Response.json(RAVI)
+      if (url.pathname === '/api/v1/employees') {
+        return Response.json({ items: [RAVI], total: 1, page: 1, page_size: 100 })
+      }
+      return new Response(null, { status: 404 })
+    }),
+  )
+  return calls
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+describe('payments', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('lists individual payments and group payouts with a total', async () => {
+    const calls = mockApi(() => undefined)
+    renderAt('/employer/payments')
+
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Ravi Kumar')).toBeInTheDocument()
+    expect(within(table).getByText('Masons')).toBeInTheDocument()
+    expect(screen.getAllByText('₹5,000').length).toBeGreaterThan(0)
+    expect(screen.getByText('Total due')).toBeInTheDocument()
+
+    // The segment asks the server for group payouts only.
+    await userEvent.click(screen.getByRole('button', { name: 'Group' }))
+    expect(calls.some((c) => c.path === '/api/v1/payments/feed' && c.query.includes('type=group'))).toBe(
+      true,
+    )
+    // The period select changes the summary range.
+    await userEvent.selectOptions(screen.getAllByRole('combobox', { name: 'Period' })[0], 'all')
+    expect(calls.some((c) => c.path === '/api/v1/payments/summary' && c.query === '?range=all')).toBe(
+      true,
+    )
+  })
+
+  it('filters by amount and shows a removable chip', async () => {
+    const calls = mockApi(() => undefined)
+    renderAt('/employer/payments')
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    await userEvent.type(screen.getByLabelText('Minimum'), '1000')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+
+    const chip = await screen.findByRole('button', { name: /Remove filter ₹1,000 – any amount/ })
+    expect(calls.some((c) => c.path === '/api/v1/payments/feed' && c.query.includes('min=1000'))).toBe(
+      true,
+    )
+    await userEvent.click(chip)
+    expect(screen.queryByRole('button', { name: /Remove filter/ })).not.toBeInTheDocument()
+  })
+
+  it('pays one employee more than is due, with an idempotency key', async () => {
+    const calls = mockApi((request, url) => {
+      if (url.pathname === '/api/v1/payments' && request.method === 'POST') {
+        return Response.json(
+          {
+            payment: { id: 2, date: TODAY, amount: '1000.00', note: null, method: 'cash', batch: null },
+            balance: '-200.00',
+          },
+          { status: 201 },
+        )
+      }
+    })
+    renderAt('/employer/payments')
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pay now' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(await within(dialog).findByRole('option', { name: /Ravi Kumar/ }))
+    // The due is prefilled.
+    const amount = await within(dialog).findByLabelText('Amount')
+    expect(amount).toHaveValue('800')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '1000')
+    expect(within(dialog).getByText('₹200 overpaid')).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Due after payment/)).not.toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: /Review payment/ }))
+    expect(within(dialog).getByText("Payments can't be edited or deleted once saved.")).toBeInTheDocument()
+    expect(within(dialog).getByText('Total due')).toBeInTheDocument()
+    expect(within(dialog).getByText('₹800 due')).toBeInTheDocument()
+    expect(within(dialog).getByText('Advance ₹200')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm ₹1,000' }))
+
+    expect(await screen.findByText('₹1,000 paid to Ravi Kumar')).toBeInTheDocument()
+    expect(screen.getByText('Due now: ₹200 overpaid')).toBeInTheDocument()
+    const post = calls.find((c) => c.path === '/api/v1/payments' && c.method === 'POST')!
+    expect(post.body).toEqual({ employment_id: 10, amount: '1000', note: '', method: 'cash' })
+    expect(post.key).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('pays a group with each due prefilled; unticked people are left out', async () => {
+    const calls = mockApi((request, url) => {
+      if (url.pathname === '/api/v1/payment-batches' && request.method === 'POST') {
+        return Response.json(
+          {
+            batch: {
+              id: 8,
+              date: TODAY,
+              note: null,
+              method: 'cash',
+              group: MASONS_REF,
+              items: [{ payment_id: 3, employment_id: 11, name: 'Anita Das', amount: '1000.00' }],
+              total: '1000.00',
+            },
+            total: '1000.00',
+            balances: [{ employment_id: 11, balance: '0.00' }],
+          },
+          { status: 201 },
+        )
+      }
+    })
+    renderAt('/employer/groups/5')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Pay group' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByLabelText('Amount for Anita Das')).toHaveValue('1000')
+    expect(within(dialog).getByText('2 of 2')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Sumit Roy' }))
+    expect(within(dialog).getByText('1 of 2')).toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: /Review payment/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm ₹1,000' }))
+
+    expect(await screen.findByText('₹1,000 paid to Masons')).toBeInTheDocument()
+    const post = calls.find((c) => c.path === '/api/v1/payment-batches')!
+    expect(post.body).toEqual({
+      group_id: 5,
+      note: '',
+      method: 'cash',
+      items: [{ employment_id: 11, amount: '1000' }],
+    })
+    expect(post.key).toBeTruthy()
+  })
+
+  it('shows the profile payments card with a pager and opens a payment', async () => {
+    const items = Array.from({ length: 5 }, (_, i) => ({
+      id: 20 + i,
+      date: '2026-11-0' + (i + 1),
+      amount: '100.00',
+      note: null,
+      method: 'cash',
+      batch: i === 0 ? { id: 7, group_id: 5, group_name: 'Masons' } : null,
+    }))
+    const calls = mockApi((_request, url) => {
+      if (url.pathname === '/api/v1/employees/10/payments') {
+        return Response.json({
+          items,
+          total: 7,
+          total_count_unfiltered: 7,
+          total_amount: '700.00',
+          page: 1,
+          page_size: 5,
+        })
+      }
+      if (url.pathname === '/api/v1/employees/10/calendar') {
+        return Response.json({
+          month: TODAY.slice(0, 7),
+          days: [],
+          summary: { present: 0, absent: 0, ot_hours: '0', earned: '0', paid: '0' },
+        })
+      }
+      if (url.pathname === '/api/v1/payments/20') {
+        return Response.json({
+          ...items[0],
+          employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
+        })
+      }
+    })
+    renderAt('/employer/employees/10')
+
+    expect(await screen.findByText('1–5 of 7')).toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('₹700')).toBeInTheDocument()
+    // Active employees can be paid from their due card.
+    expect(screen.getAllByRole('button', { name: 'Pay now' }).length).toBeGreaterThan(0)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(calls.some((c) => c.path === '/api/v1/employees/10/payments' && c.query.includes('page=2'))).toBe(
+      true,
+    )
+
+    await userEvent.click(screen.getAllByText('Group · Masons')[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('+91 98765 43210')).toBeInTheDocument()
+    // Payments are final: the detail has only Close.
+    expect(within(dialog).queryByRole('button', { name: /delete|void|edit/i })).not.toBeInTheDocument()
+  })
+})

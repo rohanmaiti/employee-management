@@ -396,6 +396,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Employee
+         * @description Pay one employee in cash. More than is due is fine: the rest is an advance.
+         */
+        post: operations["pay_employee_api_v1_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Group
+         * @description Pay several members of a group at once: one batch, one payment each, all or nothing.
+         */
+        post: operations["pay_group_api_v1_payment_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment Summary
+         * @description The Payments page's cards: paid in a period, total due, and group payouts.
+         */
+        get: operations["payment_summary_api_v1_payments_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment Feed
+         * @description Individual payments and group payouts, newest first; a payout is one row.
+         */
+        get: operations["payment_feed_api_v1_payments_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employment_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Employee Payments
+         * @description One employee's payments, newest first, 5 a page; the total covers every filtered row.
+         */
+        get: operations["employee_payments_api_v1_employees__employment_id__payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Payouts
+         * @description This group's payouts, newest first.
+         */
+        get: operations["group_payouts_api_v1_groups__group_id__payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment */
+        get: operations["get_payment_api_v1_payments__payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Batch */
+        get: operations["get_batch_api_v1_payment_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -472,6 +626,70 @@ export interface components {
             wages: string;
             /** Ot Hours */
             ot_hours: string;
+        };
+        /** BatchCreate */
+        BatchCreate: {
+            /** Group Id */
+            group_id: number;
+            /** Note */
+            note?: string | null;
+            /** @default cash */
+            method: components["schemas"]["PaymentMethod"];
+            /** Items */
+            items: components["schemas"]["BatchItemIn"][];
+        };
+        /** BatchDetail */
+        BatchDetail: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Note */
+            note: string | null;
+            method: components["schemas"]["PaymentMethod"];
+            group: components["schemas"]["GroupRef"];
+            /** Items */
+            items: components["schemas"]["BatchMember"][];
+            /** Total */
+            total: string;
+        };
+        /** BatchItemIn */
+        BatchItemIn: {
+            /** Employment Id */
+            employment_id: number;
+            /** Amount */
+            amount: number | string;
+        };
+        /** BatchMember */
+        BatchMember: {
+            /** Payment Id */
+            payment_id: number;
+            /** Employment Id */
+            employment_id: number;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+        };
+        /** BatchRef */
+        BatchRef: {
+            /** Id */
+            id: number;
+            /** Group Id */
+            group_id: number;
+            /** Group Name */
+            group_name: string;
+        };
+        /** BatchSaved */
+        BatchSaved: {
+            batch: components["schemas"]["BatchDetail"];
+            /** Total */
+            total: string;
+            /** Balances */
+            balances: components["schemas"]["MemberBalance"][];
         };
         /** CalendarDay */
         CalendarDay: {
@@ -616,6 +834,21 @@ export interface components {
             aadhaar_masked?: string | null;
             /** Employment Id */
             employment_id?: number | null;
+        };
+        /** EmployeePaymentsPage */
+        EmployeePaymentsPage: {
+            /** Items */
+            items: components["schemas"]["PaymentOut"][];
+            /** Total */
+            total: number;
+            /** Total Count Unfiltered */
+            total_count_unfiltered: number;
+            /** Total Amount */
+            total_amount: string;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /**
          * EmploymentDetail
@@ -769,6 +1002,48 @@ export interface components {
             /** Work Hours */
             work_hours?: number | string | null;
         };
+        /** FeedGroup */
+        FeedGroup: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "group";
+            /** Batch Id */
+            batch_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Note */
+            note: string | null;
+            group: components["schemas"]["GroupRef"];
+            /** People Count */
+            people_count: number;
+            /** Amount */
+            amount: string;
+        };
+        /** FeedIndividual */
+        FeedIndividual: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "individual";
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Note */
+            note: string | null;
+            employment: components["schemas"]["PersonRef"];
+        };
         /** GroupCreate */
         GroupCreate: {
             /** Name */
@@ -914,6 +1189,22 @@ export interface components {
             /** Member Count */
             member_count: number;
         };
+        /** GroupPayout */
+        GroupPayout: {
+            /** Batch Id */
+            batch_id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Note */
+            note: string | null;
+            /** Employee Count */
+            employee_count: number;
+            /** Total */
+            total: string;
+        };
         /** GroupRef */
         GroupRef: {
             /** Id */
@@ -967,6 +1258,13 @@ export interface components {
              */
             language: "en" | "bn";
         };
+        /** MemberBalance */
+        MemberBalance: {
+            /** Employment Id */
+            employment_id: number;
+            /** Balance */
+            balance: string;
+        };
         /** MemberPreview */
         MemberPreview: {
             /** Employment Id */
@@ -978,6 +1276,101 @@ export interface components {
         MembersAdd: {
             /** Employment Ids */
             employment_ids: number[];
+        };
+        /** PaymentCreate */
+        PaymentCreate: {
+            /** Employment Id */
+            employment_id: number;
+            /** Amount */
+            amount: number | string;
+            /** Note */
+            note?: string | null;
+            /** @default cash */
+            method: components["schemas"]["PaymentMethod"];
+        };
+        /** PaymentDetail */
+        PaymentDetail: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Note */
+            note: string | null;
+            method: components["schemas"]["PaymentMethod"];
+            batch: components["schemas"]["BatchRef"] | null;
+            employment: components["schemas"]["PersonContact"];
+        };
+        /** PaymentFeed */
+        PaymentFeed: {
+            /** Items */
+            items: (components["schemas"]["FeedIndividual"] | components["schemas"]["FeedGroup"])[];
+            /** Count */
+            count: number;
+            /** Total Amount */
+            total_amount: string;
+        };
+        /**
+         * PaymentMethod
+         * @enum {string}
+         */
+        PaymentMethod: "cash";
+        /** PaymentOut */
+        PaymentOut: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** Note */
+            note: string | null;
+            method: components["schemas"]["PaymentMethod"];
+            batch: components["schemas"]["BatchRef"] | null;
+        };
+        /** PaymentSaved */
+        PaymentSaved: {
+            payment: components["schemas"]["PaymentOut"];
+            /** Balance */
+            balance: string;
+        };
+        /** PaymentSummary */
+        PaymentSummary: {
+            /** Paid In Range */
+            paid_in_range: string;
+            /** Count In Range */
+            count_in_range: number;
+            /** Due Total */
+            due_total: string;
+            /** Due Count */
+            due_count: number;
+            /** Batch Count */
+            batch_count: number;
+            /** Paid Via Groups */
+            paid_via_groups: string;
+        };
+        /** PersonContact */
+        PersonContact: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+        };
+        /** PersonRef */
+        PersonRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** PresentIn */
         PresentIn: {
@@ -1886,6 +2279,327 @@ export interface operations {
                 };
             };
             /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_employee_api_v1_payments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Repeat a request with the same key to get the first result, not a second payment */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSaved"];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_group_api_v1_payment_batches_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Repeat a request with the same key to get the first result, not a second payment */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchSaved"];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Someone is not an active member of the group */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment_summary_api_v1_payments_summary_get: {
+        parameters: {
+            query?: {
+                range?: "week" | "month" | "last_month" | "quarter" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment_feed_api_v1_payments_feed_get: {
+        parameters: {
+            query?: {
+                type?: string;
+                search?: string | null;
+                from?: string | null;
+                to?: string | null;
+                min?: number | string | null;
+                max?: number | string | null;
+                /** @description Comma-separated. Group payouts then count only these people's share */
+                employment_ids?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentFeed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_payments_api_v1_employees__employment_id__payments_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                min?: number | string | null;
+                max?: number | string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeePaymentsPage"];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_payouts_api_v1_groups__group_id__payouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupPayout"][];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_api_v1_payments__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetail"];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_batch_api_v1_payment_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetail"];
+                };
+            };
+            /** @description No such payment, batch, employee or group for this employer */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -1,0 +1,170 @@
+"""Payments: paying one employee, group payouts, the feed, summaries and details."""
+
+import datetime as dt
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
+
+from app.models import PaymentMethod
+from app.schemas.common import GroupRef
+
+Amount = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+
+
+def _blank_to_none(value: object) -> object:
+    if isinstance(value, str):
+        value = value.strip()
+        return value or None
+    return value
+
+
+Note = Annotated[str | None, BeforeValidator(_blank_to_none), Field(max_length=200)]
+
+
+class PersonRef(BaseModel):
+    id: int
+    name: str
+
+
+class PersonContact(PersonRef):
+    phone: str
+
+
+class BatchRef(BaseModel):
+    id: int
+    group_id: int
+    group_name: str
+
+
+class PaymentOut(BaseModel):
+    id: int
+    date: dt.date
+    amount: Decimal
+    note: str | None
+    method: PaymentMethod
+    batch: BatchRef | None
+
+
+class PaymentDetail(PaymentOut):
+    employment: PersonContact
+
+
+class PaymentCreate(BaseModel):
+    employment_id: int
+    amount: Amount
+    note: Note = None
+    method: PaymentMethod = PaymentMethod.cash
+
+
+class PaymentSaved(BaseModel):
+    payment: PaymentOut
+    # The employee's balance after this payment (negative: an advance).
+    balance: Decimal
+
+
+class BatchItemIn(BaseModel):
+    employment_id: int
+    amount: Amount
+
+
+class BatchCreate(BaseModel):
+    group_id: int
+    note: Note = None
+    method: PaymentMethod = PaymentMethod.cash
+    items: list[BatchItemIn] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _each_once(self) -> Self:
+        ids = [i.employment_id for i in self.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Each employee may appear only once")
+        return self
+
+
+class BatchMember(BaseModel):
+    payment_id: int
+    employment_id: int
+    name: str
+    amount: Decimal
+
+
+class BatchDetail(BaseModel):
+    id: int
+    date: dt.date
+    note: str | None
+    method: PaymentMethod
+    group: GroupRef
+    items: list[BatchMember]
+    total: Decimal
+
+
+class MemberBalance(BaseModel):
+    employment_id: int
+    balance: Decimal
+
+
+class BatchSaved(BaseModel):
+    batch: BatchDetail
+    total: Decimal
+    balances: list[MemberBalance]
+
+
+class FeedIndividual(BaseModel):
+    kind: Literal["individual"] = "individual"
+    id: int
+    date: dt.date
+    amount: Decimal
+    note: str | None
+    employment: PersonRef
+
+
+class FeedGroup(BaseModel):
+    kind: Literal["group"] = "group"
+    batch_id: int
+    date: dt.date
+    note: str | None
+    group: GroupRef
+    people_count: int
+    # With `employment_ids`, only the selected people's share.
+    amount: Decimal
+
+
+FeedItem = Annotated[FeedIndividual | FeedGroup, Field(discriminator="kind")]
+
+
+class PaymentFeed(BaseModel):
+    items: list[FeedItem]
+    count: int
+    total_amount: Decimal
+
+
+SummaryRange = Literal["week", "month", "last_month", "quarter", "all"]
+
+
+class PaymentSummary(BaseModel):
+    paid_in_range: Decimal
+    count_in_range: int
+    due_total: Decimal
+    due_count: int
+    batch_count: int
+    paid_via_groups: Decimal
+
+
+class EmployeePaymentsPage(BaseModel):
+    items: list[PaymentOut]
+    # Rows matching the filters, and all of this employee's payments.
+    total: int
+    total_count_unfiltered: int
+    # Σ over every filtered row, not just this page.
+    total_amount: Decimal
+    page: int
+    page_size: int
+
+
+class GroupPayout(BaseModel):
+    batch_id: int
+    date: dt.date
+    note: str | None
+    employee_count: int
+    total: Decimal

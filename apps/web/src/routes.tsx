@@ -8,6 +8,7 @@ import { EmployeeProfilePage } from '@/features/employees/employee-profile-page'
 import { EmployeesPage } from '@/features/employees/employees-page'
 import { EmployerShell } from '@/features/employer/employer-shell'
 import { PlaceholderPage } from '@/features/employer/placeholder-page'
+import { PaymentsPage } from '@/features/payments/payments-page'
 import { GroupPage } from '@/features/groups/group-page'
 import { GroupsPage } from '@/features/groups/groups-page'
 import { HomePage } from '@/pages/home'
@@ -33,7 +34,7 @@ export const routes: RouteObject[] = [
           { path: 'groups', element: <GroupsPage /> },
           { path: 'groups/:groupId', element: <GroupPage /> },
           { path: 'attendance', element: <AttendancePage /> },
-          { path: 'payments', element: <PlaceholderPage section="payments" /> },
+          { path: 'payments', element: <PaymentsPage /> },
         ],
       },
     ],

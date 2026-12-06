@@ -4,6 +4,7 @@ from app.models.attendance import Attendance
 from app.models.employee import Employee, Employment
 from app.models.employer import Employer, EmployerAllowlist
 from app.models.group import GROUP_COLORS, Group, GroupEvent
+from app.models.payment import IdempotencyKey, Payment, PaymentBatch, PaymentMethod
 
 __all__ = [
     "GROUP_COLORS",
@@ -14,4 +15,8 @@ __all__ = [
     "Employment",
     "Group",
     "GroupEvent",
+    "IdempotencyKey",
+    "Payment",
+    "PaymentBatch",
+    "PaymentMethod",
 ]
