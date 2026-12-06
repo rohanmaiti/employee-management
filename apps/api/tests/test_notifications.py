@@ -193,6 +193,8 @@ def test_group_payout_notifies_each_member(a: TestClient, outbox: list[EmailMess
 
     links = {m["employment_id"]: m["whatsapp_url"] for m in saved["balances"]}
     assert links[anita["id"]].startswith("https://wa.me/919123456789?text=")
+    sms = {m["employment_id"]: m["sms_url"] for m in saved["balances"]}
+    assert sms[anita["id"]].startswith("sms:+919123456789?&body=")
     detail = a.get(f"{BATCHES}/{saved['batch']['id']}").json()
     status = {i["employment_id"]: i["notifications"][0]["status"] for i in detail["items"]}
     assert status == {ravi["id"]: "sent", anita["id"]: "skipped"}
@@ -211,6 +213,20 @@ def test_whatsapp_link_is_encoded(a: TestClient) -> None:
     # The detail view offers the same link.
     detail = a.get(f"{PAYMENTS}/{saved['payment']['id']}").json()
     assert detail["whatsapp_url"] == saved["whatsapp_url"]
+
+
+def test_sms_link_is_encoded(a: TestClient) -> None:
+    ravi = employee(a, "রবি", "9876543210", language="bn")
+    saved = pay(a, ravi["id"], "500")
+    sms = saved["sms_url"]
+    assert sms.startswith("sms:+919876543210?&body=")
+    assert " " not in sms and "\n" not in sms
+    body = parse_qs(urlparse(sms).query)["body"][0]
+    assert body.startswith("নমস্কার রবি,") and "₹500" in body
+    # The same text as the WhatsApp link, and offered on the detail view too.
+    assert body == parse_qs(urlparse(saved["whatsapp_url"]).query)["text"][0]
+    detail = a.get(f"{PAYMENTS}/{saved['payment']['id']}").json()
+    assert detail["sms_url"] == sms
 
 
 def test_other_employer_cannot_resend(a: TestClient, employer_client: SignIn) -> None:

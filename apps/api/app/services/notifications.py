@@ -6,8 +6,9 @@ ids to `deliver` as a background task, which runs after the response is sent. No
 here can fail or roll back a payment: `deliver` catches every channel error and records
 it on the row.
 
-WhatsApp is not a server channel: `whatsapp_url` builds a wa.me link with the receipt
-filled in, and the employer sends it from their own phone.
+WhatsApp and SMS are not server channels: `whatsapp_url` builds a wa.me link and
+`sms_url` an sms: link with the receipt filled in, and the employer sends it from their
+own phone (the SMS goes on their own SIM plan; no gateway or DLT registration needed).
 
 Never log phone numbers or Aadhaar digits.
 """
@@ -120,6 +121,16 @@ def whatsapp_url(db: Session, payment: Payment) -> str:
     _, body = receipt_text(build_receipt(db, payment))
     number = payment.employment.employee.phone.lstrip("+")
     return f"https://wa.me/{number}?text={quote(body, safe='')}"
+
+
+def sms_url(db: Session, payment: Payment) -> str:
+    """sms: link that opens the phone's Messages app with the receipt filled in.
+
+    `?&body=` (not `?body=`) is the form both Android and iOS read.
+    """
+    _, body = receipt_text(build_receipt(db, payment))
+    number = payment.employment.employee.phone
+    return f"sms:{number}?&body={quote(body, safe='')}"
 
 
 # --- channels ------------------------------------------------------------------------

@@ -18,7 +18,7 @@ import {
   type BatchSaved,
   type PaymentSaved,
 } from '@/features/payments/api'
-import { EmailReceipt, ReceiptMark, WhatsAppButton } from '@/features/payments/receipts'
+import { EmailReceipt, ReceiptMark, SmsButton, WhatsAppButton } from '@/features/payments/receipts'
 import { formatPhone, longDate, money, niceDate, todayIso } from '@/lib/format'
 
 export interface PayStart {
@@ -610,11 +610,12 @@ export function PayModal({ start, onClose }: { start: PayStart; onClose: () => v
   )
 }
 
-/** After paying one person: what was paid, and the receipt by email and WhatsApp. */
+/** After paying one person: what was paid, and the receipt by email, WhatsApp and SMS. */
 function PaidOne({ saved, name, email }: { saved: PaymentSaved; name: string; email: string | null }) {
   const { t } = useTranslation()
   const dueText = useDueText()
-  const [tapped, setTapped] = useState(false)
+  const [tapped, setTapped] = useState<Set<'wa' | 'sms'>>(new Set())
+  const tap = (kind: 'wa' | 'sms') => () => setTapped((all) => new Set(all).add(kind))
   // The email goes out after the response; this follows it until it settles.
   const live = usePaymentDetail(saved.payment.id).data
   return (
@@ -633,18 +634,23 @@ function PaidOne({ saved, name, email }: { saved: PaymentSaved; name: string; em
           notifications={live?.notifications ?? saved.payment.notifications}
           email={email}
         />
-        <WhatsAppButton url={saved.whatsapp_url} tapped={tapped} onTap={() => setTapped(true)} />
+        <div className="share-row">
+          <WhatsAppButton url={saved.whatsapp_url} tapped={tapped.has('wa')} onTap={tap('wa')} />
+          <SmsButton url={saved.sms_url} tapped={tapped.has('sms')} onTap={tap('sms')} />
+        </div>
       </div>
     </>
   )
 }
 
-/** After a group payout: each member with their own WhatsApp button, marked once tapped. */
+/** After a group payout: each member with their own WhatsApp and SMS buttons, marked once tapped. */
 function PaidGroup({ saved, name }: { saved: BatchSaved; name: string }) {
   const { t } = useTranslation()
-  const [tapped, setTapped] = useState<Set<number>>(new Set())
+  // "<employment_id>:wa" / "<employment_id>:sms"
+  const [tapped, setTapped] = useState<Set<string>>(new Set())
+  const tap = (key: string) => () => setTapped((all) => new Set(all).add(key))
   const live = useBatchDetail(saved.batch.id).data ?? saved.batch
-  const links = new Map(saved.balances.map((b) => [b.employment_id, b.whatsapp_url]))
+  const links = new Map(saved.balances.map((b) => [b.employment_id, b]))
   return (
     <>
       <div className="paid-hero">
@@ -658,7 +664,8 @@ function PaidGroup({ saved, name }: { saved: BatchSaved; name: string }) {
         <h4>{t('ep.receipt.membersTitle')}</h4>
         <div className="c-list paid-members" style={{ marginTop: 0 }}>
           {live.items.map((m) => {
-            const url = links.get(m.employment_id)
+            const link = links.get(m.employment_id)
+            const id = m.employment_id
             return (
               <div className="list-row" key={m.payment_id}>
                 <Avatar name={m.name} size="sm" />
@@ -667,14 +674,23 @@ function PaidGroup({ saved, name }: { saved: BatchSaved; name: string }) {
                   <ReceiptMark notifications={m.notifications} />
                 </div>
                 <span className="amt">{money(m.amount)}</span>
-                {url && (
-                  <WhatsAppButton
-                    compact
-                    url={url}
-                    label={t('ep.receipt.waFor', { name: m.name })}
-                    tapped={tapped.has(m.employment_id)}
-                    onTap={() => setTapped((all) => new Set(all).add(m.employment_id))}
-                  />
+                {link && (
+                  <span className="share-row compact">
+                    <WhatsAppButton
+                      compact
+                      url={link.whatsapp_url}
+                      label={t('ep.receipt.waFor', { name: m.name })}
+                      tapped={tapped.has(`${id}:wa`)}
+                      onTap={tap(`${id}:wa`)}
+                    />
+                    <SmsButton
+                      compact
+                      url={link.sms_url}
+                      label={t('ep.receipt.smsFor', { name: m.name })}
+                      tapped={tapped.has(`${id}:sms`)}
+                      onTap={tap(`${id}:sms`)}
+                    />
+                  </span>
                 )}
               </div>
             )

@@ -421,6 +421,12 @@ table.table{width:100%;border-collapse:collapse}
 .receipt-mark.t-green{background:#dcfce7;color:#15803d}.receipt-mark.t-red{background:#fee2e2;color:#b91c1c}.receipt-mark.t-slate{background:var(--slate-50);color:var(--muted)}
 .btn.wa{background:#25d366;border-color:#25d366;color:#fff}
 .btn.wa.tapped{background:#f0fdf4;border-color:#86efac;color:#15803d}
+.btn.sms{background:#2563eb;border-color:#2563eb;color:#fff}
+.btn.sms.tapped{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.share-row{display:flex;gap:8px}
+.share-row>.btn.block{flex:1;min-width:0}
+.share-row.compact{gap:6px;flex-shrink:0}
+@media (max-width:420px){.share-row:not(.compact){flex-direction:column}}
 .paid-hero{text-align:center;padding:6px 0 18px}
 .paid-hero .ok{width:52px;height:52px;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;margin:0 auto 10px}
 .paid-hero h3{margin:0;font-size:20px}

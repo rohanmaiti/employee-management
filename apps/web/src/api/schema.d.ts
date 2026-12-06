@@ -1343,6 +1343,8 @@ export interface components {
             balance: string;
             /** Whatsapp Url */
             whatsapp_url: string;
+            /** Sms Url */
+            sms_url: string;
         };
         /** MemberPreview */
         MemberPreview: {
@@ -1414,6 +1416,8 @@ export interface components {
             employment: components["schemas"]["PersonContact"];
             /** Whatsapp Url */
             whatsapp_url: string;
+            /** Sms Url */
+            sms_url: string;
         };
         /** PaymentFeed */
         PaymentFeed: {
@@ -1459,6 +1463,8 @@ export interface components {
             balance: string;
             /** Whatsapp Url */
             whatsapp_url: string;
+            /** Sms Url */
+            sms_url: string;
         };
         /** PaymentSummary */
         PaymentSummary: {

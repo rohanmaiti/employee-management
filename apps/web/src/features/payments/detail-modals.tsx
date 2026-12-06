@@ -8,6 +8,7 @@ import {
   EmailReceipt,
   ReceiptMark,
   RowResend,
+  SmsButton,
   WhatsAppButton,
 } from '@/features/payments/receipts'
 import { formatPhone, money, niceDate } from '@/lib/format'
@@ -71,7 +72,10 @@ export function PaymentDetailModal({ id, onClose }: { id: number; onClose: () =>
           <div className="receipt-block" style={{ marginTop: 16 }}>
             <h4>{t('ep.receipt.title')}</h4>
             <EmailReceipt paymentId={p.id} notifications={p.notifications} />
-            <WhatsAppButton url={p.whatsapp_url} />
+            <div className="share-row">
+              <WhatsAppButton url={p.whatsapp_url} />
+              <SmsButton url={p.sms_url} />
+            </div>
           </div>
         </>
       )}

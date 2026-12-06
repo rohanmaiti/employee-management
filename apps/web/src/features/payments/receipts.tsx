@@ -86,40 +86,48 @@ export function ReceiptMark({ notifications }: { notifications: Notification[] |
   )
 }
 
-/** Opens the employer's own WhatsApp with the receipt typed in. */
-export function WhatsAppButton({
-  url,
-  tapped,
-  onTap,
-  compact,
-  label,
-}: {
+type ShareProps = {
   url: string
   tapped?: boolean
   onTap?: () => void
   compact?: boolean
   label?: string
-}) {
+}
+
+const SHARE = {
+  wa: { icon: 'chat', full: 'wa', done: 'waSent', short: 'waShort' },
+  sms: { icon: 'sms', full: 'sms', done: 'smsSent', short: 'smsShort' },
+} as const
+
+function ShareButton({ kind, url, tapped, onTap, compact, label }: ShareProps & { kind: 'wa' | 'sms' }) {
   const { t } = useTranslation()
+  const k = SHARE[kind]
+  const text = tapped
+    ? t(compact ? 'ep.receipt.waSentShort' : `ep.receipt.${k.done}`)
+    : t(`ep.receipt.${compact ? k.short : k.full}`)
   return (
     <a
-      className={`btn wa ${compact ? 'sm' : 'block'} ${tapped ? 'tapped' : ''}`}
+      className={`btn ${kind} ${compact ? 'sm' : 'block'} ${tapped ? 'tapped' : ''}`}
       href={url}
-      target="_blank"
-      rel="noopener noreferrer"
+      // wa.me is a web page; sms: hands straight to the phone's Messages app.
+      {...(kind === 'wa' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       onClick={onTap}
       aria-label={label}
     >
-      <Icon name={tapped ? 'check' : 'chat'} size={compact ? 14 : 16} />
-      {compact
-        ? tapped
-          ? t('ep.receipt.waSentShort')
-          : t('ep.receipt.waShort')
-        : tapped
-          ? t('ep.receipt.waSent')
-          : t('ep.receipt.wa')}
+      <Icon name={tapped ? 'check' : k.icon} size={compact ? 14 : 16} />
+      {text}
     </a>
   )
+}
+
+/** Opens the employer's own WhatsApp with the receipt typed in. */
+export function WhatsAppButton(props: ShareProps) {
+  return <ShareButton kind="wa" {...props} />
+}
+
+/** Opens the phone's Messages app with the receipt typed in; sent on the employer's SIM. */
+export function SmsButton(props: ShareProps) {
+  return <ShareButton kind="sms" {...props} />
 }
 
 /** A compact Resend for list rows; shown only when the email failed. */

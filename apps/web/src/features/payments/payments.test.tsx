@@ -196,6 +196,7 @@ describe('payments', () => {
   it('pays one employee more than is due, with an idempotency key', async () => {
     const payment = { id: 2, date: TODAY, amount: '1000.00', note: null, method: 'cash', batch: null }
     const WA = 'https://wa.me/919876543210?text=Hello%20Ravi'
+    const SMS = 'sms:+919876543210?&body=Hello%20Ravi'
     const calls = mockApi((request, url) => {
       if (url.pathname === '/api/v1/payments' && request.method === 'POST') {
         return Response.json(
@@ -203,6 +204,7 @@ describe('payments', () => {
             payment: { ...payment, notifications: [{ channel: 'email', status: 'pending', error: null }] },
             balance: '-200.00',
             whatsapp_url: WA,
+            sms_url: SMS,
           },
           { status: 201 },
         )
@@ -214,6 +216,7 @@ describe('payments', () => {
           notifications: [{ channel: 'email', status: 'skipped', error: 'No email on file' }],
           employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
           whatsapp_url: WA,
+          sms_url: SMS,
         })
       }
     })
@@ -246,6 +249,12 @@ describe('payments', () => {
     expect(wa).toHaveAttribute('href', WA)
     await userEvent.click(wa)
     expect(screen.getByRole('link', { name: 'Opened in WhatsApp' })).toBeInTheDocument()
+    // ...and an SMS button with the same text, opened in the phone's Messages app.
+    const sms = screen.getByRole('link', { name: 'Send receipt by SMS' })
+    expect(sms).toHaveAttribute('href', SMS)
+    expect(sms).not.toHaveAttribute('target')
+    await userEvent.click(sms)
+    expect(screen.getByRole('link', { name: 'Opened in Messages' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const post = calls.find((c) => c.path === '/api/v1/payments' && c.method === 'POST')!
@@ -279,7 +288,12 @@ describe('payments', () => {
             batch: BATCH,
             total: '1000.00',
             balances: [
-              { employment_id: 11, balance: '0.00', whatsapp_url: 'https://wa.me/919000000011?text=x' },
+              {
+                employment_id: 11,
+                balance: '0.00',
+                whatsapp_url: 'https://wa.me/919000000011?text=x',
+                sms_url: 'sms:+919000000011?&body=x',
+              },
             ],
           },
           { status: 201 },
@@ -305,6 +319,9 @@ describe('payments', () => {
     expect(wa).toHaveTextContent('WhatsApp')
     await userEvent.click(wa)
     expect(wa).toHaveTextContent('Sent')
+    const sms = screen.getByRole('link', { name: 'Send receipt to Anita Das by SMS' })
+    expect(sms).toHaveAttribute('href', 'sms:+919000000011?&body=x')
+    expect(sms).toHaveTextContent('SMS')
     expect(screen.getByLabelText('Receipt emailed')).toBeInTheDocument()
     const post = calls.find((c) => c.path === '/api/v1/payment-batches')!
     expect(post.body).toEqual({
@@ -353,6 +370,7 @@ describe('payments', () => {
           ...items[0],
           employment: { id: 10, name: 'Ravi Kumar', phone: '+919876543210' },
           whatsapp_url: 'https://wa.me/919876543210?text=x',
+          sms_url: 'sms:+919876543210?&body=x',
         })
       }
       if (url.pathname === '/api/v1/payments/20/notify') {
@@ -383,6 +401,7 @@ describe('payments', () => {
     // ...and the receipt, which can be sent again when it failed.
     expect(within(dialog).getByText('Receipt email failed')).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Send receipt on WhatsApp' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Send receipt by SMS' })).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Resend' }))
     await vi.waitFor(() =>
       expect(calls.some((c) => c.path === '/api/v1/payments/20/notify' && c.method === 'POST')).toBe(true),

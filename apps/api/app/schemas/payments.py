@@ -63,8 +63,9 @@ class PaymentOut(BaseModel):
 
 class PaymentDetail(PaymentOut):
     employment: PersonContact
-    # Opens the employer's WhatsApp with the receipt filled in for this employee.
+    # Open the employer's WhatsApp / Messages app with the receipt filled in.
     whatsapp_url: str
+    sms_url: str
 
 
 class PaymentCreate(BaseModel):
@@ -79,6 +80,7 @@ class PaymentSaved(BaseModel):
     # The employee's balance after this payment (negative: an advance).
     balance: Decimal
     whatsapp_url: str
+    sms_url: str
 
 
 class BatchItemIn(BaseModel):
@@ -122,6 +124,7 @@ class MemberBalance(BaseModel):
     employment_id: int
     balance: Decimal
     whatsapp_url: str
+    sms_url: str
 
 
 class BatchSaved(BaseModel):

@@ -187,6 +187,7 @@ def _saved_payment(db: Session, employer: Employer, payment_id: int) -> PaymentS
         payment=_payment_out(payment),
         balance=balance,
         whatsapp_url=notifications.whatsapp_url(db, payment),
+        sms_url=notifications.sms_url(db, payment),
     )
 
 
@@ -243,12 +244,14 @@ def _saved_batch(db: Session, employer: Employer, batch_id: int) -> BatchSaved:
     detail = _batch_detail(batch)
     ids = [item.employment_id for item in detail.items]
     balances = ledger.balances(db, ids)
-    links = {p.employment_id: notifications.whatsapp_url(db, p) for p in batch.payments}
+    wa = {p.employment_id: notifications.whatsapp_url(db, p) for p in batch.payments}
+    sms = {p.employment_id: notifications.sms_url(db, p) for p in batch.payments}
     return BatchSaved(
         batch=detail,
         total=detail.total,
         balances=[
-            MemberBalance(employment_id=i, balance=balances[i], whatsapp_url=links[i]) for i in ids
+            MemberBalance(employment_id=i, balance=balances[i], whatsapp_url=wa[i], sms_url=sms[i])
+            for i in ids
         ],
     )
 
@@ -573,6 +576,7 @@ def get_payment(
             id=payment.employment_id, name=employee.name, phone=employee.phone
         ),
         whatsapp_url=notifications.whatsapp_url(db, payment),
+        sms_url=notifications.sms_url(db, payment),
     )
 
 
