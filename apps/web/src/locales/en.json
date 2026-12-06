@@ -169,14 +169,15 @@
       "letterA": "A",
       "editName": "Edit {{name}}",
       "exitMulti": "Stop selecting",
-      "markMultipleShort": "Select",
       "saveAll_one": "Save all ({{count}})",
       "saveAll_other": "Save all ({{count}})",
       "saveName": "Save {{name}}",
       "saving": "Saving…",
       "cancelEdit": "Cancel editing {{name}}",
       "savedOnePresent": "{{name}} marked present",
-      "savedOneAbsent": "{{name}} marked absent"
+      "savedOneAbsent": "{{name}} marked absent",
+      "markPicked": "Mark selected {{status}}",
+      "confirmAbsentTitle": "Mark {{name}} absent?"
     },
     "notFound": {
       "employee": "Employee not found",

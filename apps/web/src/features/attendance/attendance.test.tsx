@@ -134,6 +134,9 @@ describe('attendance', () => {
     expect(screen.getAllByText('₹1,260').length).toBeGreaterThan(0)
     expect(screen.getByText('1 present · 1 absent')).toBeInTheDocument()
 
+    // Save all lives in the Mark multiple bar.
+    expect(screen.queryByRole('button', { name: /^Save all/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark multiple' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save all (2)' }))
     const dialog = await screen.findByRole('dialog', { name: 'Save attendance?' })
     expect(dialog).toHaveTextContent('8h × ₹120 + 2h OT × ₹150')
@@ -171,13 +174,16 @@ describe('attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mark multiple' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }))
     expect(screen.getByText('2 selected')).toBeInTheDocument()
-    await userEvent.click(within(screen.getByText('2 selected').closest('.att-bar')!).getByRole('button', { name: 'Present' }))
+    await userEvent.click(within(screen.getByText('2 selected').closest('.att-bar')!).getByRole('button', { name: 'Mark selected Present' }))
     expect(screen.getByText('2 selected')).toBeInTheDocument()
     // Row toggles still work while several are ticked.
     await userEvent.click(within(toggle('Anita Das')).getByRole('button', { name: 'Absent' }))
     await userEvent.click(screen.getByRole('button', { name: 'Stop selecting' }))
     expect(screen.queryByRole('checkbox', { name: 'Select all' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save all/ })).not.toBeInTheDocument()
 
+    // Back in: the choices made are kept.
+    await userEvent.click(screen.getByRole('button', { name: 'Mark multiple' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save all (2)' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm' }))
     await vi.waitFor(() =>
@@ -205,8 +211,8 @@ describe('attendance', () => {
     )
     await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Absent' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save all (1)' }))
-    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(screen.getByRole('button', { name: 'Save Ravi Kumar' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Mark Ravi Kumar absent?' })
     expect(dialog).toHaveTextContent('Ravi Kumar will be changed to absent.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
     await vi.waitFor(() =>
@@ -230,7 +236,7 @@ describe('attendance', () => {
     const regular = screen.getByRole('textbox', { name: 'Regular' })
     await userEvent.clear(regular)
     await userEvent.type(regular, '0')
-    await userEvent.click(screen.getByRole('button', { name: 'Save all (1)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save Ravi Kumar' }))
     expect(await screen.findByText('Check hours for Ravi Kumar')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)

@@ -169,10 +169,16 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   }
 
   const [savingId, setSavingId] = useState<number | null>(null)
+  // A saved "present" switched to absent asks first, like the bulk save does.
+  const [toAbsentOne, setToAbsentOne] = useState<AttendanceRow | null>(null)
   /** Save one row straight away: taking attendance person by person. */
-  const saveOne = (row: AttendanceRow) => {
+  const saveOne = (row: AttendanceRow, confirmed = false) => {
     if (badHours(row)) {
       toast(t('ep.att.checkHours', { name: row.name }), t('ep.att.checkHoursSub'))
+      return
+    }
+    if (!confirmed && isPresent(row) && !draftFor(row).present) {
+      setToAbsentOne(row)
       return
     }
     const d = draftFor(row)
@@ -187,7 +193,10 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
         absent: d.present ? [] : [id],
       },
       {
-        onSettled: () => setSavingId(null),
+        onSettled: () => {
+          setSavingId(null)
+          setToAbsentOne(null)
+        },
         onSuccess: (result) => {
           if (result.kind === 'not-today') {
             toast(t('ep.att.dayChanged'), t('ep.att.dayChangedSub'))
@@ -410,7 +419,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
             </div>
 
             {editable && (
-              <div className={`att-bar ${multi ? 'multi' : ''}`}>
+              <div className="att-bar">
                 {multi ? (
                   <>
                     <button
@@ -439,20 +448,31 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                     <button
                       type="button"
                       className="btn sm mark-p"
+                      aria-label={t('ep.att.markPicked', { status: t('ep.att.present') })}
                       onClick={() => markPicked(true)}
                       disabled={!pickedRows.length}
                     >
                       <Icon name="check" size={15} />
-                      {t('ep.att.present')}
+                      <span className="hide-m">{t('ep.att.present')}</span>
                     </button>
                     <button
                       type="button"
                       className="btn sm mark-a"
+                      aria-label={t('ep.att.markPicked', { status: t('ep.att.absent') })}
                       onClick={() => markPicked(false)}
                       disabled={!pickedRows.length}
                     >
                       <Icon name="x" size={15} />
-                      {t('ep.att.absent')}
+                      <span className="hide-m">{t('ep.att.absent')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn primary sm"
+                      onClick={review}
+                      disabled={!editableRows.length}
+                    >
+                      <Icon name="check" size={15} />
+                      {t('ep.att.saveAll', { count: editableRows.length })}
                     </button>
                   </>
                 ) : (
@@ -462,11 +482,9 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                       className="btn sm"
                       onClick={() => setMulti(true)}
                       disabled={!editableRows.length}
-                      aria-label={t('ep.att.markMultiple')}
                     >
                       <Icon name="check" size={15} />
-                      <span className="long">{t('ep.att.markMultiple')}</span>
-                      <span className="short">{t('ep.att.markMultipleShort')}</span>
+                      {t('ep.att.markMultiple')}
                     </button>
                     <div className="info">
                       {editableRows.length ? (
@@ -478,15 +496,6 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                         t('ep.att.saved')
                       )}
                     </div>
-                    <button
-                      type="button"
-                      className="btn primary sm"
-                      onClick={review}
-                      disabled={!editableRows.length}
-                    >
-                      <Icon name="check" size={15} />
-                      {t('ep.att.saveAll', { count: editableRows.length })}
-                    </button>
                   </>
                 )}
               </div>
@@ -540,6 +549,23 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
             </div>
           </section>
         </>
+      )}
+
+      {toAbsentOne && (
+        <ConfirmDialog
+          title={t('ep.att.confirmAbsentTitle', { name: toAbsentOne.name })}
+          confirmText={t('ep.att.confirm')}
+          icon="userx"
+          iconTone="t-red"
+          busy={save.isPending}
+          onConfirm={() => saveOne(toAbsentOne, true)}
+          onClose={() => setToAbsentOne(null)}
+        >
+          <div className="banner warn">
+            <Icon name="alert" size={16} />
+            <div>{t('ep.att.willBeAbsent', { names: toAbsentOne.name })}</div>
+          </div>
+        </ConfirmDialog>
       )}
 
       {confirming && (

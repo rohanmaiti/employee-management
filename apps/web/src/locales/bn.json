@@ -169,14 +169,15 @@
       "letterA": "অ",
       "editName": "{{name}} বদলান",
       "exitMulti": "বাছাই বন্ধ করুন",
-      "markMultipleShort": "বাছুন",
       "saveAll_one": "সবাই সেভ ({{count}})",
       "saveAll_other": "সবাই সেভ ({{count}})",
       "saveName": "{{name}} সেভ করুন",
       "saving": "সেভ হচ্ছে…",
       "cancelEdit": "{{name}}-এর বদল বাতিল",
       "savedOnePresent": "{{name}} উপস্থিত",
-      "savedOneAbsent": "{{name}} অনুপস্থিত"
+      "savedOneAbsent": "{{name}} অনুপস্থিত",
+      "markPicked": "বাছাই করা সবাই {{status}}",
+      "confirmAbsentTitle": "{{name}}-কে অনুপস্থিত করবেন?"
     },
     "notFound": {
       "employee": "কর্মচারী পাওয়া যায়নি",
