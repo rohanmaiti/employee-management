@@ -6,9 +6,10 @@ import {
   useSaveToday,
   type AttendanceRow,
 } from '@/features/attendance/api'
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { Icon } from '@/features/employer/ui/icon'
 import { ConfirmDialog } from '@/features/employer/ui/modal'
-import { useToast } from '@/features/employer/ui/panel'
+import { useErrorToast, useToast } from '@/features/employer/ui/panel'
 import { Avatar, Kpi, LoadError, Loading, StatusPill } from '@/features/employer/ui/shared'
 import { useGroups } from '@/features/groups/api'
 import { addDays, longDate, money, num, todayIso } from '@/lib/format'
@@ -48,7 +49,9 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   const error = query.isError
   const lng = i18n.resolvedLanguage ?? 'en'
   const toast = useToast()
+  const toastError = useErrorToast()
   const groups = useGroups()
+  const groupsEnabled = useGroupsEnabled()
   const save = useSaveToday()
   const today = todayIso()
   const isToday = date === today
@@ -174,7 +177,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   /** Save one row straight away: taking attendance person by person. */
   const saveOne = (row: AttendanceRow, confirmed = false) => {
     if (badHours(row)) {
-      toast(t('ep.att.checkHours', { name: row.name }), t('ep.att.checkHoursSub'))
+      toastError(t('ep.att.checkHours', { name: row.name }), t('ep.att.checkHoursSub'))
       return
     }
     if (!confirmed && isPresent(row) && !draftFor(row).present) {
@@ -199,7 +202,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
         },
         onSuccess: (result) => {
           if (result.kind === 'not-today') {
-            toast(t('ep.att.dayChanged'), t('ep.att.dayChangedSub'))
+            toastError(t('ep.att.dayChanged'), t('ep.att.dayChangedSub'))
             setDate(todayIso())
             return
           }
@@ -212,7 +215,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
             d.present ? t('ep.att.earnedToday', { amount: money(earn(d, row)) }) : undefined,
           )
         },
-        onError: () => toast(t('common.saveError')),
+        onError: () => toastError(t('common.saveError')),
       },
     )
   }
@@ -220,7 +223,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   const review = () => {
     const bad = presentRows.find(badHours)
     if (bad) {
-      toast(t('ep.att.checkHours', { name: bad.name }), t('ep.att.checkHoursSub'))
+      toastError(t('ep.att.checkHours', { name: bad.name }), t('ep.att.checkHoursSub'))
       return
     }
     if (!editableRows.length) return
@@ -248,7 +251,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
         onSuccess: (result) => {
           setConfirming(false)
           if (result.kind === 'not-today') {
-            toast(t('ep.att.dayChanged'), t('ep.att.dayChangedSub'))
+            toastError(t('ep.att.dayChanged'), t('ep.att.dayChangedSub'))
             setDate(todayIso())
             return
           }
@@ -261,7 +264,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
             changed ? `${sub} · ${t('ep.att.changedCount', { count: changed })}` : sub,
           )
         },
-        onError: () => toast(t('common.saveError')),
+        onError: () => toastError(t('common.saveError')),
       },
     )
   }
@@ -270,7 +273,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
   const total = summary?.total ?? 0
 
   return (
-    <>
+    <div className="fill-m">
       <div className="page-head att-head">
         <div style={{ minWidth: 0 }}>
           <h1>{t('employer.nav.attendance')}</h1>
@@ -388,20 +391,22 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                   onChange={(e) => setQ(e.target.value)}
                 />
               </div>
-              <select
-                className="input"
-                value={group}
-                onChange={(e) => setGroup(e.target.value)}
-                aria-label={t('ep.emp.groupFilter')}
-              >
-                <option value="all">{t('ep.allGroups')}</option>
-                {groups.data?.map((g) => (
-                  <option key={g.id} value={String(g.id)}>
-                    {g.name}
-                  </option>
-                ))}
-                <option value="none">{t('ep.noGroup')}</option>
-              </select>
+              {groupsEnabled && (
+                <select
+                  className="input"
+                  value={group}
+                  onChange={(e) => setGroup(e.target.value)}
+                  aria-label={t('ep.emp.groupFilter')}
+                >
+                  <option value="all">{t('ep.allGroups')}</option>
+                  {groups.data?.map((g) => (
+                    <option key={g.id} value={String(g.id)}>
+                      {g.name}
+                    </option>
+                  ))}
+                  <option value="none">{t('ep.noGroup')}</option>
+                </select>
+              )}
               <div className="chips" style={{ width: '100%' }}>
                 {(['all', 'present', 'absent'] as const).map((k) => (
                   <button
@@ -509,7 +514,7 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
               <div className="ar-e">{t('ep.att.colEarned')}</div>
               <div className="ar-a" />
             </div>
-            <div>
+            <div className="scroll-m">
               {visible.length ? (
                 visible.map((row) =>
                   isEditable(row) ? (
@@ -628,12 +633,13 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
           </p>
         </ConfirmDialog>
       )}
-    </>
+    </div>
   )
 }
 
 function Person({ row }: { row: AttendanceRow }) {
   const { t } = useTranslation()
+  const groupsEnabled = useGroupsEnabled()
   const terms = row.effective_terms
   return (
     <div className="ar-p person">
@@ -641,7 +647,8 @@ function Person({ row }: { row: AttendanceRow }) {
       <div style={{ minWidth: 0 }}>
         <div className="nm">{row.name}</div>
         <div className="meta">
-          {terms.group?.name ?? t('ep.noGroup')} · {money(terms.rate)}/h
+          {groupsEnabled && <>{terms.group?.name ?? t('ep.noGroup')} · </>}
+          {money(terms.rate)}/h
         </div>
       </div>
     </div>
@@ -816,23 +823,8 @@ function ReadRow({
   onEdit?: () => void
 }) {
   const { t } = useTranslation()
-  const r = row.record
-  if (!r) {
-    return (
-      <div className="att-row saved off">
-        <div className="ar-c" />
-        <Person row={row} />
-        <div className="ar-s" />
-        <div className="ar-h">
-          <span className="no-hours">{t('ep.att.nothing')}</span>
-        </div>
-        <div className="ar-e">
-          <div className="earn">{money(0)}</div>
-        </div>
-        <div className="ar-a" />
-      </div>
-    )
-  }
+  // A read-only row with no record is a finished day nobody marked: that counts as absent.
+  const r = row.record ?? { status: 'absent' as const, earned: '0', regular_hours: '0', overtime_hours: '0' }
   const present = r.status === 'present'
   return (
     <div className={`att-row saved ${present ? '' : 'off'} ${flash ? 'flash' : ''}`}>

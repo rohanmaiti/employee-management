@@ -162,17 +162,6 @@ export function CalendarCard({ employmentId, joinedAt }: { employmentId: number;
             </div>
           </div>
         )}
-
-        <div className="cal-sum">
-          <span>
-            {t('ep.att.present')} <b>{cal?.summary.present ?? 0}</b> · {t('ep.att.absent')}{' '}
-            <b>{cal?.summary.absent ?? 0}</b> · OT <b>{num(cal?.summary.ot_hours)}h</b>
-          </span>
-          <span>
-            {t('ep.att.colEarned')} <b>{money(cal?.summary.earned)}</b> · {t('ep.cal.paidLabel')}{' '}
-            <b>{money(cal?.summary.paid)}</b>
-          </span>
-        </div>
       </div>
     </>
   )

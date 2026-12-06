@@ -310,7 +310,10 @@ describe('attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Previous day' }))
     expect(await screen.findByText(/is locked/)).toBeInTheDocument()
     expect(calls.some((c) => c.query.includes(`date=${yesterday}`))).toBe(true)
-    expect(screen.getByText('Nothing recorded')).toBeInTheDocument()
+    // Anita was never marked: once the day is over she reads as absent.
+    const anita = screen.getByText('Anita Das').closest('.att-row') as HTMLElement
+    expect(within(anita).getByText('Absent')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing recorded')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.getByText('+2h OT')).toBeInTheDocument()
