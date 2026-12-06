@@ -254,8 +254,8 @@ describe('attendance', () => {
     renderAt('/employer/attendance')
     await screen.findByText('Ravi Kumar')
 
-    // Untouched rows have no Save of their own; touching one adds it.
-    expect(screen.queryByRole('button', { name: 'Save Ravi Kumar' })).not.toBeInTheDocument()
+    // Every open row has its own Save, even before it is touched.
+    expect(screen.getByRole('button', { name: 'Save Anita Das' })).toBeInTheDocument()
     await userEvent.click(within(toggle('Ravi Kumar')).getByRole('button', { name: 'Present' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save Ravi Kumar' }))
 

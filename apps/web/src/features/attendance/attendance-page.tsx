@@ -522,12 +522,8 @@ function DaySheet({ date, setDate }: { date: string; setDate: (date: string) => 
                       onPick={() => togglePick(row)}
                       onChange={(change) => setDraft(row, change)}
                       onCancel={row.record ? () => forget([row.employment_id]) : undefined}
-                      // A row offers its own Save once touched; untouched rows go with "Save all".
-                      onSave={
-                        !multi && (drafts[row.employment_id] || row.record)
-                          ? () => saveOne(row)
-                          : undefined
-                      }
+                      // Every open row can be saved on its own, absent included.
+                      onSave={multi ? undefined : () => saveOne(row)}
                       saving={savingId === row.employment_id}
                       busy={save.isPending}
                     />

@@ -495,13 +495,17 @@ table.table{width:100%;border-collapse:collapse}
   .att-row.off:not(.saved):has(.ar-a:empty){grid-template-areas:"c p s"}
   .att-row.off:not(.saved):has(.ar-c:empty):has(.ar-a:empty){grid-template-areas:"p s"}
   /* Saved: P/A circle, name and Edit on one line; hours and earned below. */
-  .att-row.saved{grid-template-areas:"c p a" ". h e"}
-  .att-row.saved:has(.ar-c:empty){grid-template-areas:"p a" "h e"}
+  /* Saved: one line. Hours and pay stack in a single column beside Edit. */
+  .att-row.saved{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"c p h a" "c p e a";row-gap:2px}
+  .att-row.saved:has(.ar-c:empty){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"p h a" "p e a"}
+  .att-row.saved .ar-h{align-self:end;text-align:right}
+  .att-row.saved .ar-e{align-self:start}
+  .att-row.saved .ro-hours{justify-content:flex-end}
   .att-row.saved .ar-s{display:none}
   .att-row.saved .ar-a{justify-content:flex-end;align-self:center}
   .att-row.saved .ar-a:empty{display:block}
-  .att-row.saved.off{grid-template-areas:"c p a"}
-  .att-row.saved.off:has(.ar-c:empty){grid-template-areas:"p a"}
+  .att-row.saved.off{grid-template-areas:"c p . a"}
+  .att-row.saved.off:has(.ar-c:empty){grid-template-areas:"p . a"}
   .att-row.att-th{grid-template-areas:"c p s"!important}
   .att-row.att-th:has(.ar-c:empty){grid-template-areas:"p s"!important}
   .att-row.saved.off .ar-h,.att-row.saved.off .ar-e{display:none}
