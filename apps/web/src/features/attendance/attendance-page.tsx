@@ -848,12 +848,12 @@ function ReadRow({
       <div className="ar-h">
         {present ? (
           <span className="ro-hours">
-            <b className="num-t">{num(r.regular_hours)}h</b>
-            {Number(r.overtime_hours) > 0 && (
-              <span className="pill violet">
-                {t('ep.att.otPill', { hours: num(r.overtime_hours) })}
-              </span>
-            )}
+            <span className="hrs-chip">
+              <span className="reg">{num(r.regular_hours)}h</span>
+              {Number(r.overtime_hours) > 0 && (
+                <span className="ot">{t('ep.att.otPill', { hours: num(r.overtime_hours) })}</span>
+              )}
+            </span>
           </span>
         ) : (
           <span className="no-hours">—</span>

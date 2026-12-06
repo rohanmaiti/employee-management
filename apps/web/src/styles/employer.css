@@ -259,6 +259,10 @@ table.table{width:100%;border-collapse:collapse}
 .earn small{display:block;font-size:11px;color:var(--muted);font-weight:550}
 .lockline{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
 .ro-hours{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hrs-chip{display:inline-flex;border-radius:999px;overflow:hidden;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hrs-chip>span{padding:5px 9px}
+.hrs-chip .reg{background:#dcfce7;color:#15803d}
+.hrs-chip .ot{background:#ede9fe;color:#6d28d9;border-left:1px solid #fff}
 
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
