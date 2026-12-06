@@ -49,6 +49,36 @@
     },
     "comingSoon": "This section is coming soon."
   },
+  "employees": {
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "list": {
+      "statusFilter": "Status",
+      "filter": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "all": "All"
+      }
+    },
+    "add": {
+      "button": "Add employee"
+    },
+    "form": {
+      "optional": "(optional)",
+      "taken": {
+        "phone": "Another employee already has this phone number.",
+        "email": "Another employee already has this email."
+      }
+    },
+    "profile": {
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "edit": "Edit",
+      "sharedNote": "Another employer added this person, so only they can change the name, phone, email, Aadhaar and language."
+    }
+  },
   "ep": {
     "brand": "Kaaj",
     "portal": "Employer portal",
@@ -83,6 +113,83 @@
       "short": "Not found",
       "body": "It may belong to another employer or was removed.",
       "back": "Back to dashboard"
+    },
+    "terms": {
+      "rate": "Rate / hr",
+      "otRate": "OT rate / hr",
+      "otRateLong": "Overtime rate / hr",
+      "workHours": "Work hours / day",
+      "sameAsRate": "Same as rate"
+    },
+    "emp": {
+      "counts": "{{active}} active · {{inactive}} inactive",
+      "search": "Search by name or phone",
+      "groupFilter": "Filter by group",
+      "empty": "No employees match",
+      "emptyHint": "Try a different name, phone or filter.",
+      "col": {
+        "employee": "Employee",
+        "group": "Group",
+        "workHrs": "Work hrs",
+        "today": "Today",
+        "due": "Due"
+      },
+      "today": {
+        "present": "Present today",
+        "absent": "Absent today"
+      }
+    },
+    "form": {
+      "addTitle": "Add employee",
+      "editTitle": "Edit employee",
+      "phone": "Phone number",
+      "mineTitle": "{{name}} is already your employee",
+      "mineBody": "Nothing to add.",
+      "openProfile": "Open their profile",
+      "foundTitle": "Existing person found",
+      "willLink": "Will be linked",
+      "link": "Link employee",
+      "personal": "Personal details",
+      "name": "Full name",
+      "namePlaceholder": "e.g. Rahim Sheikh",
+      "email": "Email",
+      "aadhaar": "Aadhaar number",
+      "termsTitle": "Group & wage terms",
+      "group": "Group",
+      "noGroupOwnTerms": "No group — set own terms",
+      "joined": "Joining date",
+      "saveChanges": "Save changes",
+      "fix": "Please fix the highlighted fields",
+      "addedToast": "{{name}} added",
+      "linkedToast": "{{name}} linked to your business",
+      "updatedToast": "Employee updated",
+      "updatedSub": "New terms apply from the next attendance. Past days are unchanged."
+    },
+    "prof": {
+      "back": "All employees",
+      "personal": "Personal details",
+      "show": "Show",
+      "hide": "Hide",
+      "joined": "Joined {{date}}",
+      "dueToPay": "Due to pay",
+      "advancePaid": "Advance paid",
+      "allSettled": "All settled",
+      "earnedMinusPaid": "Earned {{earned}} − paid {{paid}}",
+      "paidAhead": "Paid ahead · adjusts against future work",
+      "totalPaid": "Total paid",
+      "paymentsCount_one": "{{count}} payment",
+      "paymentsCount_other": "{{count}} payments",
+      "last": "last {{date}}",
+      "wageTerms": "Wage terms",
+      "termsFoot": "OT {{ot}}/h · {{hours}}h a day · {{source}}",
+      "groupSource": "{{name}} group",
+      "ownTerms": "own terms",
+      "deactivateTitle": "Deactivate {{name}}?",
+      "deactivateBody": "They won't appear in attendance or group payouts. History and due ({{due}}) are kept. You can reactivate anytime.",
+      "dueText": "{{amount}} due",
+      "overText": "{{amount}} overpaid",
+      "deactivated": "{{name}} deactivated",
+      "reactivated": "{{name}} reactivated"
     }
   }
 }

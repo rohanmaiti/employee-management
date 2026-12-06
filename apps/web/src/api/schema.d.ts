@@ -104,10 +104,395 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lookup Employee
+         * @description Is this person already in the system? Returns only masked details to confirm them.
+         */
+        get: operations["lookup_employee_api_v1_employees_lookup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Employees
+         * @description My employees, by name. `search` matches name, email or part of the phone number.
+         */
+        get: operations["list_employees_api_v1_employees_get"];
+        put?: never;
+        /**
+         * Add Employee
+         * @description Create a new employee and link them to me, or link an existing one by `employee_id`.
+         *
+         *     Either way the group / wage terms and joining date in the body apply to my employment.
+         *     Linking someone already linked to me returns that employment (200), reactivating it.
+         */
+        post: operations["add_employee_api_v1_employees_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Employee
+         * @description The profile, including the full Aadhaar number for the employer's Show.
+         */
+        get: operations["get_employee_api_v1_employees__employment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Employee
+         * @description Edit an employee. Fields left out are unchanged; `email` and `aadhaar_number` may be null.
+         *
+         *     Moving into or out of a group is recorded in the groups' settings history.
+         */
+        patch: operations["update_employee_api_v1_employees__employment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/employees/{employment_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Employee
+         * @description Unlink without deleting: history stays, and the employee can be reactivated.
+         */
+        post: operations["deactivate_employee_api_v1_employees__employment_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employment_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate Employee */
+        post: operations["reactivate_employee_api_v1_employees__employment_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * EffectiveTerms
+         * @description What this employment is paid now: its group's terms, or its own.
+         */
+        EffectiveTerms: {
+            /** Rate */
+            rate: string;
+            /** Ot Rate */
+            ot_rate: string;
+            /** Work Hours */
+            work_hours: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "group" | "own";
+            group: components["schemas"]["GroupRef"] | null;
+        };
+        /**
+         * EmployeeConflict
+         * @description 409 body: the phone or email belongs to someone already in the system.
+         */
+        EmployeeConflict: {
+            /** Detail */
+            detail: string;
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "phone" | "email";
+            match: components["schemas"]["EmployeeMatch"];
+        };
+        /**
+         * EmployeeCreate
+         * @description Add a person who is not in the system yet.
+         */
+        EmployeeCreate: {
+            /** Group Id */
+            group_id?: number | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Ot Rate */
+            ot_rate?: number | string | null;
+            /** Work Hours */
+            work_hours?: number | string | null;
+            /** Joined At */
+            joined_at?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email?: string | null;
+            /** Aadhaar Number */
+            aadhaar_number?: string | null;
+            /**
+             * Language
+             * @default bn
+             * @enum {string}
+             */
+            language: "en" | "bn";
+        };
+        /**
+         * EmployeeLink
+         * @description Link a person who is already in the system.
+         *
+         *     The phone or email the employer typed must match the person, so the endpoint cannot be
+         *     used to link (and so read the details of) arbitrary employee ids.
+         */
+        EmployeeLink: {
+            /** Group Id */
+            group_id?: number | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Ot Rate */
+            ot_rate?: number | string | null;
+            /** Work Hours */
+            work_hours?: number | string | null;
+            /** Joined At */
+            joined_at?: string | null;
+            /** Employee Id */
+            employee_id: number;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | null;
+        };
+        /**
+         * EmployeeMatch
+         * @description The least needed to recognise a person: enough to confirm, not enough to harvest.
+         */
+        EmployeeMatch: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Masked Phone */
+            masked_phone: string;
+            /** Masked Email */
+            masked_email?: string | null;
+            /** Aadhaar Masked */
+            aadhaar_masked?: string | null;
+            /** Employment Id */
+            employment_id?: number | null;
+        };
+        /**
+         * EmploymentDetail
+         * @description The profile: adds the full Aadhaar (for Show) and the all-time totals.
+         */
+        EmploymentDetail: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string | null;
+            /** Aadhaar Masked */
+            aadhaar_masked: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "bn";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /**
+             * Joined At
+             * Format: date
+             */
+            joined_at: string;
+            /** Group Id */
+            group_id: number | null;
+            /** Rate */
+            rate: string | null;
+            /** Ot Rate */
+            ot_rate: string | null;
+            /** Work Hours */
+            work_hours: string | null;
+            effective_terms: components["schemas"]["EffectiveTerms"];
+            /** Balance */
+            balance: string;
+            /**
+             * Today Status
+             * @enum {string}
+             */
+            today_status: "present" | "absent";
+            /** Can Edit Identity */
+            can_edit_identity: boolean;
+            /** Aadhaar Number */
+            aadhaar_number: string | null;
+            /** Earned Total */
+            earned_total: string;
+            /** Paid Total */
+            paid_total: string;
+            /** Payments Count */
+            payments_count: number;
+            /** Last Payment Date */
+            last_payment_date: string | null;
+        };
+        /**
+         * EmploymentOut
+         * @description One of my employees: the shared identity plus my employment of them.
+         */
+        EmploymentOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string | null;
+            /** Aadhaar Masked */
+            aadhaar_masked: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "bn";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /**
+             * Joined At
+             * Format: date
+             */
+            joined_at: string;
+            /** Group Id */
+            group_id: number | null;
+            /** Rate */
+            rate: string | null;
+            /** Ot Rate */
+            ot_rate: string | null;
+            /** Work Hours */
+            work_hours: string | null;
+            effective_terms: components["schemas"]["EffectiveTerms"];
+            /** Balance */
+            balance: string;
+            /**
+             * Today Status
+             * @enum {string}
+             */
+            today_status: "present" | "absent";
+            /** Can Edit Identity */
+            can_edit_identity: boolean;
+        };
+        /** EmploymentPage */
+        EmploymentPage: {
+            /** Items */
+            items: components["schemas"]["EmploymentOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /**
+         * EmploymentUpdate
+         * @description Fields left out are unchanged. Identity fields need `can_edit_identity`.
+         *
+         *     `group_id: null` takes them out of their group: the rate, OT rate and work hours given
+         *     become their own, and any not given are copied from the group they leave.
+         */
+        EmploymentUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Aadhaar Number */
+            aadhaar_number?: string | null;
+            /** Language */
+            language?: ("en" | "bn") | null;
+            /** Joined At */
+            joined_at?: string | null;
+            /** Group Id */
+            group_id?: number | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Ot Rate */
+            ot_rate?: number | string | null;
+            /** Work Hours */
+            work_hours?: number | string | null;
+        };
+        /** GroupRef */
+        GroupRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LookupResult */
+        LookupResult: {
+            match: components["schemas"]["EmployeeMatch"] | null;
+        };
         /** Me */
         Me: {
             /**
@@ -126,6 +511,19 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "bn";
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -240,6 +638,311 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    lookup_employee_api_v1_employees_lookup_get: {
+        parameters: {
+            query?: {
+                phone?: string | null;
+                email?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_employees_api_v1_employees_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                status?: ("active" | "inactive") | null;
+                /** @description A group id, or `none` for no group */
+                group_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentPage"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_employee_api_v1_employees_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeCreate"] | components["schemas"]["EmployeeLink"];
+            };
+        };
+        responses: {
+            /** @description Already linked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentOut"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Phone or email already in use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_employee_api_v1_employees__employment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentDetail"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_employee_api_v1_employees__employment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmploymentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentDetail"];
+                };
+            };
+            /** @description Identity fields belong to the employer who added this person */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Phone or email already in use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_employee_api_v1_employees__employment_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentDetail"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_employee_api_v1_employees__employment_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmploymentDetail"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

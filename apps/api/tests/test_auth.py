@@ -76,14 +76,17 @@ def test_email_is_matched_case_insensitively(
 ) -> None:
     google["email"] = "Boss@Example.COM"
     assert callback(client) == f"{WEB}/employer"
-    assert db.scalars(select(Employer.email)).all() == [ALLOWED]
+    emails = db.scalars(
+        select(Employer.email).where(Employer.email.ilike("boss@example.com"))
+    ).all()
+    assert emails == [ALLOWED]
 
 
 def test_other_email_is_refused(client: TestClient, db: Session, google: dict) -> None:
     google["email"] = "stranger@example.com"
     assert callback(client) == f"{WEB}/login?error=not_allowed"
     assert client.get("/api/v1/auth/me").status_code == 401
-    assert db.scalars(select(Employer)).all() == []
+    assert db.scalars(select(Employer).filter_by(email="stranger@example.com")).all() == []
 
 
 def test_unverified_email_is_refused(
@@ -92,7 +95,7 @@ def test_unverified_email_is_refused(
     google["email_verified"] = False
     assert callback(client) == f"{WEB}/login?error=not_allowed"
     assert client.get("/api/v1/auth/me").status_code == 401
-    assert db.scalars(select(Employer)).all() == []
+    assert db.scalars(select(Employer).filter_by(email=ALLOWED)).all() == []
 
 
 def test_google_error_redirects_to_login(

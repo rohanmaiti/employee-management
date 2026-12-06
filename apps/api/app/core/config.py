@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     web_origin: str = "http://localhost:5173"
     # "production" turns on the Secure flag for the session cookie.
     environment: str = "development"
+    # Fernet key that encrypts Aadhaar numbers at rest. Required in production; in
+    # development it falls back to a key derived from SESSION_SECRET (see core/aadhaar.py).
+    aadhaar_key: str = ""
 
     @property
     def is_production(self) -> bool:

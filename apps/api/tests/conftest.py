@@ -4,7 +4,7 @@ Tests run against the dev database (DATABASE_URL). Every test runs inside a
 transaction that is rolled back afterwards, so nothing a test writes is kept.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -54,3 +54,35 @@ def client(db: Session) -> Iterator[TestClient]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def employer_client(
+    db: Session, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[str], TestClient]:
+    """Factory: an HTTP client signed in as an allowlisted employer with this email.
+
+    Each call returns its own client (its own cookie jar), so a test can act as two
+    employers side by side. Sign-in goes through the real Google callback with Google
+    itself faked out.
+    """
+    from app.models import EmployerAllowlist
+    from app.routers import auth
+
+    pending: dict[str, str] = {}
+
+    async def fake_userinfo(request: object) -> dict[str, object]:
+        return {"email": pending["email"], "email_verified": True, "name": pending["email"]}
+
+    monkeypatch.setattr(auth, "fetch_google_userinfo", fake_userinfo)
+
+    def sign_in(email: str) -> TestClient:
+        db.add(EmployerAllowlist(email=email, note="test"))
+        db.commit()
+        pending["email"] = email
+        signed_in = TestClient(app)
+        response = signed_in.get("/api/v1/auth/google/callback", follow_redirects=False)
+        assert response.headers["location"].endswith("/employer")
+        return signed_in
+
+    return sign_in
