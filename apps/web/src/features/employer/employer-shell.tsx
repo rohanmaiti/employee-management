@@ -5,7 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import '@/styles/employer.css'
 
 import { useLogout, useMe } from '@/features/auth/use-me'
-import { useEmployees } from '@/features/employees/api'
+import { useDashboard } from '@/features/dashboard/api'
 import { GlobalSearch } from '@/features/search/global-search'
 import { EMPLOYER_SECTIONS, sectionPath, type EmployerSection } from '@/features/employer/sections'
 import { Icon, type IconName } from '@/features/employer/ui/icon'
@@ -53,9 +53,9 @@ export function EmployerShell() {
 
   const panel = useMemo(() => ({ toast, setCrumb, portal }), [toast, portal])
 
-  const active = useEmployees({ status: 'active', pageSize: 100 })
-  const total = active.data?.total ?? 0
-  const present = active.data?.items.filter((e) => e.today_status === 'present').length ?? 0
+  const dashboard = useDashboard()
+  const total = dashboard.data?.today.active ?? 0
+  const present = dashboard.data?.today.present ?? 0
 
   const employerName = me.data?.name || me.data?.email || ''
   const onLogout = () =>
@@ -91,7 +91,7 @@ export function EmployerShell() {
             </nav>
             <div className="side-card">
               <b style={{ fontSize: 13 }}>{t('ep.side.title')}</b>
-              <p>{active.data ? t('ep.side.text', { present, total }) : '—'}</p>
+              <p>{dashboard.data ? t('ep.side.text', { present, total }) : '—'}</p>
               <Link className="btn sm primary block" to="/employer/attendance">
                 {t('ep.markAttendance')}
               </Link>

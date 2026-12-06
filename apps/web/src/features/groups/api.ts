@@ -25,6 +25,7 @@ function invalidateAll(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: groupKeys.all })
   void queryClient.invalidateQueries({ queryKey: ['employees'] })
   void queryClient.invalidateQueries({ queryKey: ['search'] })
+  void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
 }
 
 export function useGroups() {

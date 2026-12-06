@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.routers import attendance, auth, employees, groups, payments, search
+from app.routers import attendance, auth, dashboard, employees, groups, payments, search
 
 settings = get_settings()
 
@@ -54,5 +54,6 @@ api.include_router(groups.router)
 api.include_router(search.router)
 api.include_router(attendance.router)
 api.include_router(payments.router)
+api.include_router(dashboard.router)
 
 app.include_router(api)

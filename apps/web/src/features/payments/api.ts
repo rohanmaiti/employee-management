@@ -159,7 +159,7 @@ export function useBatchDetail(id: number) {
 
 /** A payment changes balances everywhere: employees, groups, attendance views, search. */
 function invalidateAll(queryClient: ReturnType<typeof useQueryClient>) {
-  for (const key of ['payments', 'employees', 'groups', 'attendance', 'search']) {
+  for (const key of ['payments', 'employees', 'groups', 'attendance', 'search', 'dashboard']) {
     void queryClient.invalidateQueries({ queryKey: [key] })
   }
 }

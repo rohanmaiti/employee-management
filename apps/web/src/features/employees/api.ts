@@ -100,6 +100,7 @@ function invalidateAll(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
   void queryClient.invalidateQueries({ queryKey: ['groups'] })
   void queryClient.invalidateQueries({ queryKey: ['search'] })
+  void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
 }
 
 export function useAddEmployee() {

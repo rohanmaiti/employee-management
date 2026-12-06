@@ -16,6 +16,20 @@ const EMPLOYER = {
 }
 
 /** Fake API: `me` is the signed-in user, or null for 401. Records each request. */
+const EMPTY_DASHBOARD = {
+  paid_all_time: '0.00',
+  paid_this_month: '0.00',
+  due_total: '0.00',
+  due_count: 0,
+  active_count: 0,
+  inactive_count: 0,
+  group_count: 0,
+  today: { present: 0, active: 0 },
+  months: [],
+  recent_payments: [],
+  highest_dues: [],
+}
+
 function mockApi(me: object | null) {
   const calls: string[] = []
   vi.stubGlobal(
@@ -28,6 +42,7 @@ function mockApi(me: object | null) {
       }
       if (pathname === '/api/v1/auth/logout') return new Response(null, { status: 204 })
       if (pathname === '/api/v1/health') return Response.json({ status: 'ok', db: 'ok' })
+      if (pathname === '/api/v1/dashboard') return Response.json(EMPTY_DASHBOARD)
       return new Response(null, { status: 404 })
     }),
   )
@@ -87,7 +102,10 @@ describe('employer auth', () => {
       expect(nav).toHaveTextContent(name)
     }
     expect(screen.getByText('The Boss')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    // The dashboard is the landing page.
+    expect(
+      await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)/ }),
+    ).toBeInTheDocument()
   })
 
   it('navigates between sections', async () => {

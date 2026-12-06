@@ -46,8 +46,7 @@
       "groups": "গ্রুপ",
       "attendance": "হাজিরা",
       "payments": "পেমেন্ট"
-    },
-    "comingSoon": "এই অংশটি শীঘ্রই আসছে।"
+    }
   },
   "employees": {
     "status": {
@@ -468,6 +467,46 @@
       "afterPayment": "পেমেন্টের পর",
       "dueAmount": "বাকি {{amount}}",
       "advanceAmount": "অগ্রিম {{amount}}"
+    },
+    "dash": {
+      "greeting": {
+        "morning": "সুপ্রভাত",
+        "afternoon": "শুভ অপরাহ্ন",
+        "evening": "শুভ সন্ধ্যা"
+      },
+      "sub": "আজ {{name}}-এর অবস্থা এক নজরে।",
+      "totalPaid": "মোট দেওয়া টাকা",
+      "thisMonth": "এই মাসে {{amount}}",
+      "toPay_one": "{{count}} জন কর্মীকে দিতে হবে",
+      "toPay_other": "{{count}} জন কর্মীকে দিতে হবে",
+      "activeEmployees": "সক্রিয় কর্মী",
+      "activeFoot": "{{groups}} · {{inactive}} জন নিষ্ক্রিয়",
+      "groups_one": "{{count}}টি গ্রুপ",
+      "groups_other": "{{count}}টি গ্রুপ",
+      "absent": "{{count}} জন অনুপস্থিত",
+      "chartTitle": "মাসিক মোট বনাম মাসিক দেওয়া",
+      "chartSub": "গত ৬ মাস · সব কর্মী",
+      "monthlyTotal": "মাসিক মোট",
+      "monthlyPaid": "মাসিক দেওয়া",
+      "soFar": "(এখন পর্যন্ত)",
+      "recent": "সাম্প্রতিক পেমেন্ট",
+      "recentSub": "নগদ · নতুন আগে",
+      "viewAll": "সব দেখুন",
+      "highestDues": "সবচেয়ে বেশি বাকি",
+      "highestDuesSub": "আয় বাদ দেওয়া",
+      "pay": "দিন",
+      "payName": "{{name}}-কে দিন",
+      "allSettled": "সবার হিসাব মিটে গেছে 🎉",
+      "start": {
+        "title": "শুরু করুন",
+        "sub": "প্রথম পেমেন্টের তিনটি ধাপ।",
+        "addEmployees": "কর্মী যোগ করুন",
+        "addEmployeesSub": "নাম, ফোন ও ঘণ্টাপ্রতি মজুরি।",
+        "markAttendance": "আজকের হাজিরা দিন",
+        "markAttendanceSub": "কে উপস্থিত টিক দিন; ঘণ্টা আগে থেকে বসানো।",
+        "makePayment": "পেমেন্ট করুন",
+        "makePaymentSub": "একজন কর্মী বা পুরো গ্রুপকে নগদ দিন।"
+      }
     }
   }
 }

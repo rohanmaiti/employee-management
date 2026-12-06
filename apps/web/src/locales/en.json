@@ -46,8 +46,7 @@
       "groups": "Groups",
       "attendance": "Attendance",
       "payments": "Payments"
-    },
-    "comingSoon": "This section is coming soon."
+    }
   },
   "employees": {
     "status": {
@@ -468,6 +467,46 @@
       "afterPayment": "After payment",
       "dueAmount": "Due {{amount}}",
       "advanceAmount": "Advance {{amount}}"
+    },
+    "dash": {
+      "greeting": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "sub": "Here's how {{name}} is doing today.",
+      "totalPaid": "Total money paid",
+      "thisMonth": "{{amount}} this month",
+      "toPay_one": "{{count}} employee to pay",
+      "toPay_other": "{{count}} employees to pay",
+      "activeEmployees": "Active employees",
+      "activeFoot": "{{groups}} · {{inactive}} inactive",
+      "groups_one": "{{count}} group",
+      "groups_other": "{{count}} groups",
+      "absent": "{{count}} absent",
+      "chartTitle": "Monthly total vs monthly paid",
+      "chartSub": "Last 6 months · all employees",
+      "monthlyTotal": "Monthly total",
+      "monthlyPaid": "Monthly paid",
+      "soFar": "(so far)",
+      "recent": "Recent payments",
+      "recentSub": "Cash · latest first",
+      "viewAll": "View all",
+      "highestDues": "Highest dues",
+      "highestDuesSub": "Earned minus paid",
+      "pay": "Pay",
+      "payName": "Pay {{name}}",
+      "allSettled": "Everyone is settled 🎉",
+      "start": {
+        "title": "Get started",
+        "sub": "Three steps to your first payment.",
+        "addEmployees": "Add your employees",
+        "addEmployeesSub": "Name, phone and hourly wage terms.",
+        "markAttendance": "Mark today's attendance",
+        "markAttendanceSub": "Tick who is present; hours are prefilled.",
+        "makePayment": "Make a payment",
+        "makePaymentSub": "Pay one employee or a whole group in cash."
+      }
     }
   }
 }

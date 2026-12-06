@@ -550,6 +550,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -729,6 +746,30 @@ export interface components {
             earned: string;
             /** Paid */
             paid: string;
+        };
+        /** Dashboard */
+        Dashboard: {
+            /** Paid All Time */
+            paid_all_time: string;
+            /** Paid This Month */
+            paid_this_month: string;
+            /** Due Total */
+            due_total: string;
+            /** Due Count */
+            due_count: number;
+            /** Active Count */
+            active_count: number;
+            /** Inactive Count */
+            inactive_count: number;
+            /** Group Count */
+            group_count: number;
+            today: components["schemas"]["TodayCount"];
+            /** Months */
+            months: components["schemas"]["MonthTotals"][];
+            /** Recent Payments */
+            recent_payments: components["schemas"]["RecentPayment"][];
+            /** Highest Dues */
+            highest_dues: components["schemas"]["HighestDue"][];
         };
         /**
          * EffectiveTerms
@@ -1235,6 +1276,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HighestDue */
+        HighestDue: {
+            /** Employment Id */
+            employment_id: number;
+            /** Name */
+            name: string;
+            /** Group Name */
+            group_name: string | null;
+            /** Balance */
+            balance: string;
+        };
         /** LookupResult */
         LookupResult: {
             match: components["schemas"]["EmployeeMatch"] | null;
@@ -1276,6 +1328,15 @@ export interface components {
         MembersAdd: {
             /** Employment Ids */
             employment_ids: number[];
+        };
+        /** MonthTotals */
+        MonthTotals: {
+            /** Month */
+            month: string;
+            /** Earned */
+            earned: string;
+            /** Paid */
+            paid: string;
         };
         /** PaymentCreate */
         PaymentCreate: {
@@ -1381,6 +1442,21 @@ export interface components {
             /** Overtime Hours */
             overtime_hours: number | string;
         };
+        /** RecentPayment */
+        RecentPayment: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            employment: components["schemas"]["PersonRef"];
+            /** Group Name */
+            group_name: string | null;
+        };
         /** SearchEmployee */
         SearchEmployee: {
             /** Employment Id */
@@ -1422,6 +1498,13 @@ export interface components {
             from: string | null;
             /** To */
             to: string | null;
+        };
+        /** TodayCount */
+        TodayCount: {
+            /** Present */
+            present: number;
+            /** Active */
+            active: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -2613,6 +2696,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
                 };
             };
         };
