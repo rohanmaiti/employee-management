@@ -1,43 +1,50 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { CalendarCheck, Users, Wallet } from 'lucide-react'
 
-import { api } from '@/api/client'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useMe } from '@/features/auth/use-me'
 
-function useHealth() {
-  return useQuery({
-    queryKey: ['health'],
-    queryFn: async () => {
-      // A 503 (database down) comes back as `error`, not a thrown exception.
-      const { data } = await api.GET('/api/v1/health')
-      return data?.status === 'ok' ? 'ok' : 'down'
-    },
-    retry: false,
-  })
-}
+const FEATURES = [
+  { key: 'people', Icon: Users },
+  { key: 'attendance', Icon: CalendarCheck },
+  { key: 'payments', Icon: Wallet },
+] as const
 
 export function HomePage() {
   const { t } = useTranslation()
-  const health = useHealth()
+  const me = useMe()
 
-  const status = health.isPending ? 'checking' : health.data === 'ok' ? 'ok' : 'down'
+  // Signed-in employers go straight to their dashboard.
+  if (me.isPending) return null
+  if (me.data?.role === 'employer') return <Navigate to="/employer" replace />
 
   return (
-    <Card className="max-w-md">
-      <CardHeader>
-        <CardTitle>{t('home.heading')}</CardTitle>
-        <CardDescription>{t('home.intro')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-4">
-        <p role="status" className={status === 'down' ? 'text-destructive' : undefined}>
-          {t('home.apiStatus', { status: t(`home.status.${status}`) })}
-        </p>
-        <Button asChild>
-          <Link to="/login">{t('home.signIn')}</Link>
-        </Button>
-      </CardContent>
-    </Card>
+    <>
+      <section className="hero">
+        <span className="pill">{t('site.home.badge')}</span>
+        <h1>{t('site.home.heading')}</h1>
+        <p>{t('site.home.intro')}</p>
+        <div className="hero-cta">
+          <Link to="/contact?trial=1" className="btn primary">
+            {t('site.home.bookTrial')}
+          </Link>
+          <Link to="/login" className="btn">
+            {t('site.home.employerLogin')}
+          </Link>
+        </div>
+      </section>
+
+      <section className="features">
+        {FEATURES.map(({ key, Icon }) => (
+          <div key={key} className="card feature">
+            <div className="feature-ic">
+              <Icon size={20} aria-hidden />
+            </div>
+            <h2>{t(`site.home.features.${key}.title`)}</h2>
+            <p>{t(`site.home.features.${key}.body`)}</p>
+          </div>
+        ))}
+      </section>
+    </>
   )
 }

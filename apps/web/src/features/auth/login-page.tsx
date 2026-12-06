@@ -1,8 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useMe } from '@/features/auth/use-me'
 
 // A full-page navigation: the API redirects to Google and back.
@@ -24,22 +22,27 @@ export function LoginPage() {
   const error = KNOWN_ERRORS.includes(errorParam as LoginError) ? (errorParam as LoginError) : null
 
   return (
-    <Card className="mx-auto max-w-md">
-      <CardHeader>
-        <CardTitle>{t('login.heading')}</CardTitle>
-        <CardDescription>{t('login.intro')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <div className="card auth-card">
+      <div className="card-body">
+        <div className="brand-mark">K</div>
+        <div>
+          <h1>{t('login.heading')}</h1>
+          <p className="muted" style={{ margin: '6px 0 0' }}>
+            {t('login.intro')}
+          </p>
+        </div>
         {error && (
-          <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          <p role="alert" className="banner warn" style={{ margin: 0 }}>
             {t(`login.error.${error}`)}
           </p>
         )}
-        <Button asChild size="lg">
-          <a href={GOOGLE_LOGIN_URL}>{t('login.google')}</a>
-        </Button>
-        <p className="text-sm text-muted-foreground">{t('login.contactUs')}</p>
-      </CardContent>
-    </Card>
+        <a className="btn primary block" href={GOOGLE_LOGIN_URL}>
+          {t('login.google')}
+        </a>
+        <p className="muted small" style={{ margin: 0 }}>
+          {t('login.contactUs')}
+        </p>
+      </div>
+    </div>
   )
 }
