@@ -370,15 +370,6 @@
       "payAGroup": "Pay a group",
       "payGroup": "Pay group",
       "pageSub": "Cash payments to one employee or a whole group.",
-      "period": "Period",
-      "rangeOption": "Paid · {{label}}",
-      "range": {
-        "week": "Last 7 days",
-        "month": "This month",
-        "last_month": "Last month",
-        "quarter": "Last 3 months",
-        "all": "All time"
-      },
       "paymentsCount_one": "{{count}} payment",
       "paymentsCount_other": "{{count}} payments",
       "employeesCount_one": "{{count}} employee",

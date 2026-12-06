@@ -1374,6 +1374,11 @@ export interface components {
             count: number;
             /** Total Amount */
             total_amount: string;
+            /**
+             * Due Amount
+             * @description What is still owed today to the people this filter covers (the chosen employees, else active employees matching the search, else everyone active)
+             */
+            due_amount: string;
         };
         /**
          * PaymentMethod

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -341,6 +342,30 @@ def test_feed(a: TestClient, now: Clock) -> None:
         ("individual", "500.00"),
     ]
     assert a.get(f"{PAYMENTS}/feed", params={"employment_ids": "1,x"}).status_code == 422
+
+
+def test_feed_due_follows_the_people_filter(a: TestClient, b: TestClient) -> None:
+    ravi = employee(a, "Ravi Kumar", "9876543210")
+    anita = employee(a, "Anita", "9123456789")
+    work(a, ravi["id"], anita["id"])  # each earns 8 × their rate
+    pay(a, anita["id"], "100")
+    ravi_due = balance(a, ravi["id"])
+    anita_due = balance(a, anita["id"])
+
+    def due(**params: object) -> str:
+        return a.get(f"{PAYMENTS}/feed", params=params).json()["due_amount"]
+
+    total = f"{Decimal(ravi_due) + Decimal(anita_due):.2f}"
+    assert due() == total
+    assert due(employment_ids=str(anita["id"])) == anita_due
+    assert due(search="kumar") == ravi_due
+    # Dates and amounts narrow the payments, not what is owed now.
+    assert due(**{"from": "2000-01-01", "to": "2000-01-02"}) == total
+    # Another employer's people count for nothing.
+    assert (
+        b.get(f"{PAYMENTS}/feed", params={"employment_ids": str(ravi["id"])}).json()["due_amount"]
+        == "0.00"
+    )
 
 
 def test_summary_ranges(a: TestClient, now: Clock) -> None:

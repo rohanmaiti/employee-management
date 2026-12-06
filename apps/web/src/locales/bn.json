@@ -370,15 +370,6 @@
       "payAGroup": "গ্রুপকে পেমেন্ট",
       "payGroup": "গ্রুপকে পেমেন্ট",
       "pageSub": "একজন কর্মী বা পুরো গ্রুপকে নগদ পেমেন্ট।",
-      "period": "সময়কাল",
-      "rangeOption": "পেমেন্ট · {{label}}",
-      "range": {
-        "week": "গত ৭ দিন",
-        "month": "এই মাস",
-        "last_month": "গত মাস",
-        "quarter": "গত ৩ মাস",
-        "all": "সব সময়"
-      },
       "paymentsCount_one": "{{count}}টি পেমেন্ট",
       "paymentsCount_other": "{{count}}টি পেমেন্ট",
       "employeesCount_one": "{{count}} জন কর্মী",

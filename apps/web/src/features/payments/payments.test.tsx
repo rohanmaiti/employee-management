@@ -69,6 +69,7 @@ const FEED = {
   ],
   count: 2,
   total_amount: '5000.00',
+  due_amount: '1200.00',
 }
 
 const GROUP = {
@@ -160,16 +161,17 @@ describe('payments', () => {
     expect(within(table).getByText('Ravi Kumar')).toBeInTheDocument()
     expect(within(table).getByText('Masons')).toBeInTheDocument()
     expect(screen.getAllByText('₹5,000').length).toBeGreaterThan(0)
-    expect(screen.getByText('Total due')).toBeInTheDocument()
+    // No period picker: the summary is all time.
+    expect(screen.queryByRole('combobox', { name: 'Period' })).not.toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/api/v1/payments/summary' && c.query === '?range=all')).toBe(
+      true,
+    )
+    // The sticky total also says what is still due for this filter.
+    expect(screen.getByText('₹1,200').closest('.due-line')).toHaveTextContent('Total due: ₹1,200')
 
     // The segment asks the server for group payouts only.
     await userEvent.click(screen.getByRole('button', { name: 'Group' }))
     expect(calls.some((c) => c.path === '/api/v1/payments/feed' && c.query.includes('type=group'))).toBe(
-      true,
-    )
-    // The period select changes the summary range.
-    await userEvent.selectOptions(screen.getAllByRole('combobox', { name: 'Period' })[0], 'all')
-    expect(calls.some((c) => c.path === '/api/v1/payments/summary' && c.query === '?range=all')).toBe(
       true,
     )
   })

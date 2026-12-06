@@ -18,6 +18,7 @@ from app.core import clock
 from app.core.db import get_db
 from app.core.security import get_current_employer
 from app.models import (
+    Employee,
     Employer,
     Employment,
     IdempotencyKey,
@@ -416,8 +417,23 @@ def payment_feed(
 
     rows.sort(key=lambda r: (r[1].date, r[0]), reverse=True)
     items = [item for _, item in rows]
+
+    # Due is "owed now", so the date and amount filters do not narrow it.
+    covered = select(Employment.id).where(Employment.employer_id == employer.id)
+    if people is not None:
+        covered = covered.where(Employment.id.in_(people))
+    else:
+        covered = covered.where(Employment.status == "active")
+        if term:
+            covered = covered.join(Employment.employee).where(
+                func.lower(Employee.name).contains(term)
+            )
+    due = sum((b for b in ledger.balances(db, db.scalars(covered).all()).values() if b > 0), ZERO)
     return PaymentFeed(
-        items=items, count=len(items), total_amount=sum((i.amount for i in items), ZERO)
+        items=items,
+        count=len(items),
+        total_amount=sum((i.amount for i in items), ZERO),
+        due_amount=due,
     )
 
 

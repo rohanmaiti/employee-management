@@ -137,6 +137,10 @@ class PaymentFeed(BaseModel):
     items: list[FeedItem]
     count: int
     total_amount: Decimal
+    due_amount: Decimal = Field(
+        description="What is still owed today to the people this filter covers (the chosen "
+        "employees, else active employees matching the search, else everyone active)"
+    )
 
 
 SummaryRange = Literal["week", "month", "last_month", "quarter", "all"]

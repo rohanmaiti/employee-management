@@ -7,17 +7,10 @@ import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
 import { useToast } from '@/features/employer/ui/panel'
 import { Avatar, Kpi, LoadError, Loading } from '@/features/employer/ui/shared'
-import {
-  usePaymentFeed,
-  usePaymentSummary,
-  type FeedType,
-  type SummaryRange,
-} from '@/features/payments/api'
+import { usePaymentFeed, usePaymentSummary, type FeedType } from '@/features/payments/api'
 import { BatchDetailModal, GroupAvatar, PaymentDetailModal } from '@/features/payments/detail-modals'
 import { PayModal, type PayStart } from '@/features/payments/pay-modal'
 import { money, shortDate, todayIso } from '@/lib/format'
-
-const RANGES: SummaryRange[] = ['week', 'month', 'last_month', 'quarter', 'all']
 
 interface Picked {
   id: number
@@ -37,36 +30,11 @@ const NO_FILTERS: Filters = { from: '', to: '', min: '', max: '', emps: [] }
 const filterCount = (f: Filters) =>
   (f.from || f.to ? 1 : 0) + (f.min !== '' || f.max !== '' ? 1 : 0) + (f.emps.length ? 1 : 0)
 
-function RangeSelect({
-  value,
-  onChange,
-}: {
-  value: SummaryRange
-  onChange: (r: SummaryRange) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <select
-      className="mini-select"
-      aria-label={t('ep.pay.period')}
-      value={value}
-      onChange={(e) => onChange(e.target.value as SummaryRange)}
-    >
-      {RANGES.map((r) => (
-        <option key={r} value={r}>
-          {t('ep.pay.rangeOption', { label: t(`ep.pay.range.${r}`) })}
-        </option>
-      ))}
-    </select>
-  )
-}
-
 /** The Payments page (design: viewPayments / payListHTML). */
 export function PaymentsPage() {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage ?? 'en'
   const relDate = useRelDate()
-  const [range, setRange] = useState<SummaryRange>('month')
   const [type, setType] = useState<FeedType>('all')
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -74,7 +42,7 @@ export function PaymentsPage() {
   const [paying, setPaying] = useState<PayStart | null>(null)
   const [detail, setDetail] = useState<{ kind: 'payment' | 'batch'; id: number } | null>(null)
 
-  const summary = usePaymentSummary(range).data
+  const summary = usePaymentSummary('all').data
   const deferredSearch = useDeferredValue(search.trim())
   const feed = usePaymentFeed(type, deferredSearch, {
     from: filters.from,
@@ -131,13 +99,12 @@ export function PaymentsPage() {
         </div>
       </div>
       <div className="summary-line show-m">
-        <RangeSelect value={range} onChange={setRange} /> <b>{money(summary?.paid_in_range)}</b> ·{' '}
-        {t('ep.pay.due')} <b>{money(summary?.due_total)}</b>
+        {t('ep.pay.totalPaid')} <b>{money(summary?.paid_in_range)}</b> · {t('ep.pay.totalDue')}{' '}
+        <b>{money(summary?.due_total)}</b>
       </div>
       <div className="kpis c3 hide-m">
         <Kpi
-          label=""
-          top={<RangeSelect value={range} onChange={setRange} />}
+          label={t('ep.pay.totalPaid')}
           value={money(summary?.paid_in_range)}
           foot={paidFoot}
           icon="wallet"
@@ -324,6 +291,9 @@ export function PaymentsPage() {
                 {t('ep.pay.total')}{' '}
                 <span className="muted" style={{ fontWeight: 550 }}>
                   · {t('ep.pay.paymentsCount', { count: feed.data.count })}
+                </span>
+                <span className="due-line">
+                  {t('ep.pay.totalDue')}: <b>{money(feed.data.due_amount)}</b>
                 </span>
               </span>
               <span className="amt">{money(feed.data.total_amount)}</span>
