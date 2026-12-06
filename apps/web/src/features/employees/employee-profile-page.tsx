@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { CalendarCard } from '@/features/attendance/calendar-card'
 import { useEmployee, useSetEmployeeStatus } from '@/features/employees/api'
 import { EmployeeFormModal } from '@/features/employees/employee-form'
 import { Icon } from '@/features/employer/ui/icon'
 import { ConfirmDialog } from '@/features/employer/ui/modal'
-import { useCrumb, useToast } from '@/features/employer/ui/panel'
+import { useCrumb, useErrorToast, useToast } from '@/features/employer/ui/panel'
 import { useDueText, useRelDate } from '@/features/employer/ui/hooks'
 import { Avatar, GroupChip, Kpi, LoadError, Loading, NotFound } from '@/features/employer/ui/shared'
 import { EmployeePaymentsCard } from '@/features/payments/employee-payments-card'
@@ -19,6 +20,8 @@ export function EmployeeProfilePage() {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage ?? 'en'
   const toast = useToast()
+  const toastError = useErrorToast()
+  const groupsEnabled = useGroupsEnabled()
   const id = Number(useParams().employmentId)
   const query = useEmployee(id)
   const setStatus = useSetEmployeeStatus(id)
@@ -48,7 +51,7 @@ export function EmployeeProfilePage() {
   const reactivate = () =>
     setStatus.mutate('reactivate', {
       onSuccess: () => toast(t('ep.prof.reactivated', { name: e.name })),
-      onError: () => toast(t('common.saveError')),
+      onError: () => toastError(t('common.saveError')),
     })
   const deactivate = () =>
     setStatus.mutate('deactivate', {
@@ -56,7 +59,7 @@ export function EmployeeProfilePage() {
         setConfirming(false)
         toast(t('ep.prof.deactivated', { name: e.name }))
       },
-      onError: () => toast(t('common.saveError')),
+      onError: () => toastError(t('common.saveError')),
     })
 
   const dueText = dueTextOf(b)
@@ -118,9 +121,11 @@ export function EmployeeProfilePage() {
                   <Icon name="calendar" size={14} />
                   {t('ep.prof.joined', { date: niceDate(e.joined_at, lng) })}
                 </span>
-                <span>
-                  <GroupChip group={terms.group ?? null} />
-                </span>
+                {groupsEnabled && (
+                  <span>
+                    <GroupChip group={terms.group ?? null} />
+                  </span>
+                )}
               </div>
             </div>
             <button
@@ -209,13 +214,17 @@ export function EmployeeProfilePage() {
               <span className="k-unit"> /h</span>
             </>
           }
-          foot={t('ep.prof.termsFoot', {
-            ot: money(terms.ot_rate),
-            hours: num(terms.work_hours),
-            source: terms.group
-              ? t('ep.prof.groupSource', { name: terms.group.name })
-              : t('ep.prof.ownTerms'),
-          })}
+          foot={
+            groupsEnabled
+              ? t('ep.prof.termsFoot', {
+                  ot: money(terms.ot_rate),
+                  hours: num(terms.work_hours),
+                  source: terms.group
+                    ? t('ep.prof.groupSource', { name: terms.group.name })
+                    : t('ep.prof.ownTerms'),
+                })
+              : t('ep.prof.termsFootNoGroups', { ot: money(terms.ot_rate), hours: num(terms.work_hours) })
+          }
           icon="coins"
           tone="slate"
         />

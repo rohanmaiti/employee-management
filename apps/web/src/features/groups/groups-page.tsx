@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { useEmployees } from '@/features/employees/api'
+import { revealFirstError } from '@/features/employer/ui/hooks'
 import { Icon } from '@/features/employer/ui/icon'
 import { Modal } from '@/features/employer/ui/modal'
-import { useToast } from '@/features/employer/ui/panel'
+import { useErrorToast, useToast } from '@/features/employer/ui/panel'
 import { Avatar, LoadError, Loading } from '@/features/employer/ui/shared'
 import { useCreateGroup, useGroups } from '@/features/groups/api'
 import { MemberPick } from '@/features/groups/member-pick'
@@ -141,6 +142,7 @@ const positive = (v: string) => v.trim() !== '' && Number(v) > 0
 function CreateGroupModal({ defaultColor, onClose }: { defaultColor: string; onClose: () => void }) {
   const { t } = useTranslation()
   const toast = useToast()
+  const toastError = useErrorToast()
   const navigate = useNavigate()
   const create = useCreateGroup()
   const [name, setName] = useState('')
@@ -153,14 +155,15 @@ function CreateGroupModal({ defaultColor, onClose }: { defaultColor: string; onC
   const [errors, setErrors] = useState<Set<string>>(new Set())
 
   const save = async () => {
-    const bad = new Set<string>()
-    if (!name.trim()) bad.add('name')
-    if (!positive(rate)) bad.add('rate')
-    if (!positive(work) || Number(work) > 24) bad.add('work')
-    if (ot.trim() !== '' && !positive(ot)) bad.add('ot')
-    setErrors(bad)
-    if (bad.size) {
-      toast(t('ep.grp.required'))
+    const problems: [string, string][] = []
+    if (!name.trim()) problems.push(['name', 'groupNameMissing'])
+    if (!positive(rate)) problems.push(['rate', rate.trim() ? 'rateInvalid' : 'rateMissing'])
+    if (ot.trim() !== '' && !positive(ot)) problems.push(['ot', 'otInvalid'])
+    if (!positive(work) || Number(work) > 24) problems.push(['work', 'workInvalid'])
+    setErrors(new Set(problems.map(([f]) => f)))
+    if (problems.length) {
+      toastError(t(`ep.err.${problems[0][1]}`))
+      revealFirstError()
       return
     }
     const otRate = !otTouched || ot.trim() === rate.trim() ? null : ot.trim() || null
@@ -175,14 +178,15 @@ function CreateGroupModal({ defaultColor, onClose }: { defaultColor: string; onC
       })
       if (result.kind === 'conflict') {
         setErrors(new Set(['name']))
-        toast(t('ep.grp.conflict'))
+        toastError(t('ep.grp.conflict'))
+        revealFirstError()
         return
       }
       onClose()
       void navigate(`/employer/groups/${result.group.id}`)
       toast(t('ep.grp.created', { name: result.group.name }))
     } catch {
-      toast(t('common.saveError'))
+      toastError(t('common.saveError'))
     }
   }
 

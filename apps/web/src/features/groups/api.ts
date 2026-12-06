@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type { components } from '@/api/schema'
+import { useGroupsEnabled } from '@/features/auth/use-me'
 
 export type GroupListItem = components['schemas']['GroupListItem']
 export type GroupDetail = components['schemas']['GroupDetail']
@@ -28,7 +29,9 @@ function invalidateAll(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
 }
 
+/** My groups; never fetched (and so `undefined`) when group features are off. */
 export function useGroups() {
+  const enabled = useGroupsEnabled()
   return useQuery({
     queryKey: groupKeys.list,
     queryFn: async () => {
@@ -36,11 +39,13 @@ export function useGroups() {
       if (!data) throw failed('GET /groups', response)
       return data
     },
+    enabled,
   })
 }
 
 /** One of my groups, or `null` for 404 (missing, or another employer's). */
 export function useGroup(id: number) {
+  const groupsEnabled = useGroupsEnabled()
   return useQuery({
     queryKey: groupKeys.detail(id),
     queryFn: async (): Promise<GroupDetail | null> => {
@@ -51,11 +56,12 @@ export function useGroup(id: number) {
       if (!data) throw failed('GET /groups/{id}', response)
       return data
     },
-    enabled: Number.isInteger(id),
+    enabled: groupsEnabled && Number.isInteger(id),
   })
 }
 
 export function useGroupEvents(id: number, enabled: boolean) {
+  const groupsEnabled = useGroupsEnabled()
   return useQuery({
     queryKey: groupKeys.events(id),
     queryFn: async () => {
@@ -65,7 +71,7 @@ export function useGroupEvents(id: number, enabled: boolean) {
       if (!data) throw failed('GET /groups/{id}/events', response)
       return data
     },
-    enabled,
+    enabled: groupsEnabled && enabled,
   })
 }
 

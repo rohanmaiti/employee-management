@@ -97,8 +97,7 @@ describe('dashboard', () => {
     mockApi(DASHBOARD)
     const router = renderAt('/employer')
 
-    expect(await screen.findByText("Here's how Sarkar Construction is doing today.")).toBeInTheDocument()
-    expect(screen.getByText('₹1,25,000')).toBeInTheDocument()
+    expect(await screen.findByText('₹1,25,000')).toBeInTheDocument()
     expect(screen.getByText('₹18,000 this month')).toBeInTheDocument()
     expect(screen.getByText('2 employees to pay')).toBeInTheDocument()
     expect(screen.getByText('3 groups · 1 inactive')).toBeInTheDocument()

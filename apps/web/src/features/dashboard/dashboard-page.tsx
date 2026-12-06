@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { useMe } from '@/features/auth/use-me'
+import { useGroupsEnabled, useMe } from '@/features/auth/use-me'
 import { useDashboard, type Dashboard } from '@/features/dashboard/api'
 import { useRelDate } from '@/features/employer/ui/hooks'
 import { Icon } from '@/features/employer/ui/icon'
@@ -60,19 +60,21 @@ export function DashboardPage() {
   const lng = i18n.resolvedLanguage ?? 'en'
   const relDate = useRelDate()
   const me = useMe().data
+  const groupsEnabled = useGroupsEnabled()
   const query = useDashboard()
   const [paying, setPaying] = useState<PayStart | null>(null)
   const d = query.data
-  const name = me?.name || me?.email || ''
+  const name = me?.company_name || me?.name || me?.email || ''
 
   const head = (
     <div className="page-head">
-      <div>
+      {/* The greeting is for tablet and desktop; phones go straight to the numbers. */}
+      <div className="hide-m">
         <div className="eyebrow">{longDate(todayIso(), lng)}</div>
         <h1>{t(`ep.dash.greeting.${greetingKey(new Date().getHours())}`)} 👋</h1>
         <p className="sub">{t('ep.dash.sub', { name })}</p>
       </div>
-      <div className="head-actions">
+      <div className="head-actions" style={{ marginLeft: 'auto' }}>
         <Link className="btn" to="/employer/attendance">
           <Icon name="calendar" />
           {t('ep.markAttendance')}
@@ -149,10 +151,14 @@ export function DashboardPage() {
         <Kpi
           label={t('ep.dash.activeEmployees')}
           value={d.active_count}
-          foot={t('ep.dash.activeFoot', {
-            groups: t('ep.dash.groups', { count: d.group_count }),
-            inactive: d.inactive_count,
-          })}
+          foot={
+            groupsEnabled
+              ? t('ep.dash.activeFoot', {
+                  groups: t('ep.dash.groups', { count: d.group_count }),
+                  inactive: d.inactive_count,
+                })
+              : t('ep.dash.activeFootNoGroups', { inactive: d.inactive_count })
+          }
           icon="users"
           tone="slate"
         />
@@ -222,8 +228,13 @@ export function DashboardPage() {
                 <div className="grow">
                   <div className="strong">{p.employment.name}</div>
                   <div className="small muted">
-                    {relDate(p.date)} ·{' '}
-                    {p.group_name ? t('ep.pay.groupOf', { name: p.group_name }) : t('ep.pay.individual')}
+                    {relDate(p.date)}
+                    {groupsEnabled && (
+                      <>
+                        {' · '}
+                        {p.group_name ? t('ep.pay.groupOf', { name: p.group_name }) : t('ep.pay.individual')}
+                      </>
+                    )}
                   </div>
                 </div>
                 <span className="amt">{money(p.amount)}</span>
@@ -248,7 +259,7 @@ export function DashboardPage() {
                   <Link className="strong" to={`/employer/employees/${x.employment_id}`}>
                     {x.name}
                   </Link>
-                  <div className="small muted">{x.group_name ?? t('ep.noGroup')}</div>
+                  {groupsEnabled && <div className="small muted">{x.group_name ?? t('ep.noGroup')}</div>}
                 </div>
                 <span className="amt pending">{money(x.balance)}</span>
                 <button

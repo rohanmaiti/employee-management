@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { revealFirstError } from '@/features/employer/ui/hooks'
 import { Icon } from '@/features/employer/ui/icon'
 import { ConfirmDialog, Modal } from '@/features/employer/ui/modal'
-import { useCrumb, useToast } from '@/features/employer/ui/panel'
+import { useCrumb, useErrorToast, useToast } from '@/features/employer/ui/panel'
 import { Avatar, BalanceTag, Kpi, LoadError, Loading, NotFound } from '@/features/employer/ui/shared'
 import {
   useAddMembers,
@@ -69,6 +70,7 @@ export function GroupPage() {
   const lng = i18n.resolvedLanguage ?? 'en'
   const navigate = useNavigate()
   const toast = useToast()
+  const toastError = useErrorToast()
   const id = Number(useParams().groupId)
   const query = useGroup(id)
   const g = query.data
@@ -93,7 +95,7 @@ export function GroupPage() {
         toast(t('ep.grp.removed', { name: removing.name, group: g.name }))
         setRemoving(null)
       },
-      onError: () => toast(t('common.saveError')),
+      onError: () => toastError(t('common.saveError')),
     })
   }
 
@@ -311,11 +313,14 @@ export function GroupPage() {
 function TermsCard({ group: g }: { group: GroupDetail }) {
   const { t } = useTranslation()
   const toast = useToast()
+  const toastError = useErrorToast()
   const update = useUpdateGroup(g.id)
   const [rate, setRate] = useState(num(g.rate))
   const [ot, setOt] = useState(num(g.ot_rate ?? g.rate))
   const [otTouched, setOtTouched] = useState(g.ot_rate != null)
   const [work, setWork] = useState(num(g.work_hours))
+  const [errors, setErrors] = useState<Set<string>>(new Set())
+  const err = (k: string) => (errors.has(k) ? 'input err' : 'input')
   const [review, setReview] = useState<{ body: Record<string, string | null>; changes: Change[] } | null>(
     null,
   )
@@ -324,8 +329,14 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
     const r = Number(rate)
     const w = Number(work)
     const otv = ot.trim()
-    if (!(r > 0) || !(w > 0) || w > 24 || (otv !== '' && !(Number(otv) > 0))) {
-      toast(t('ep.grp.termsRequired'))
+    const problems: [string, string][] = []
+    if (!(r > 0)) problems.push(['rate', rate.trim() ? 'rateInvalid' : 'rateMissing'])
+    if (otv !== '' && !(Number(otv) > 0)) problems.push(['ot', 'otInvalid'])
+    if (!(w > 0) || w > 24) problems.push(['work', 'workInvalid'])
+    setErrors(new Set(problems.map(([f]) => f)))
+    if (problems.length) {
+      toastError(t(`ep.err.${problems[0][1]}`))
+      revealFirstError()
       return
     }
     const next = {
@@ -342,7 +353,7 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
       .filter((k) => next[k] !== current[k])
       .map((k) => ({ field: k, from: current[k], to: next[k] }))
     if (!changes.length) {
-      toast(t('ep.grp.noChanges'))
+      toastError(t('ep.grp.noChanges'))
       return
     }
     setReview({ body: Object.fromEntries(changes.map((c) => [c.field, c.to])), changes })
@@ -354,7 +365,7 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
         setReview(null)
         toast(t('ep.grp.termsUpdated', { name: g.name }), t('ep.grp.termsUpdatedSub'))
       },
-      onError: () => toast(t('common.saveError')),
+      onError: () => toastError(t('common.saveError')),
     })
 
   return (
@@ -372,7 +383,7 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
             <div className="input-group">
               <span className="pre">₹</span>
               <input
-                className="input"
+                className={err('rate')}
                 id="gd-rate"
                 inputMode="decimal"
                 value={rate}
@@ -388,7 +399,7 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
             <div className="input-group">
               <span className="pre">₹</span>
               <input
-                className="input"
+                className={err('ot')}
                 id="gd-ot"
                 inputMode="decimal"
                 placeholder={t('ep.terms.sameAsRate')}
@@ -404,7 +415,7 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
             <label htmlFor="gd-work">{t('ep.terms.workHours')}</label>
             <div className="input-group">
               <input
-                className="input"
+                className={err('work')}
                 id="gd-work"
                 inputMode="decimal"
                 value={work}
@@ -453,12 +464,13 @@ function TermsCard({ group: g }: { group: GroupDetail }) {
 function AddMembersModal({ group: g, onClose }: { group: GroupDetail; onClose: () => void }) {
   const { t } = useTranslation()
   const toast = useToast()
+  const toastError = useErrorToast()
   const add = useAddMembers(g.id)
   const [selected, setSelected] = useState<Set<number>>(new Set())
 
   const save = () => {
     if (!selected.size) {
-      toast(t('ep.grp.selectOne'))
+      toastError(t('ep.grp.selectOne'))
       return
     }
     add.mutate([...selected], {
@@ -466,7 +478,7 @@ function AddMembersModal({ group: g, onClose }: { group: GroupDetail; onClose: (
         onClose()
         toast(t('ep.grp.addedToast', { count: selected.size, name: g.name }))
       },
-      onError: () => toast(t('common.saveError')),
+      onError: () => toastError(t('common.saveError')),
     })
   }
 

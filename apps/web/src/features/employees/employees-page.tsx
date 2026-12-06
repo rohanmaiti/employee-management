@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { useEmployees, type EmploymentStatus } from '@/features/employees/api'
 import { EmployeeFormModal } from '@/features/employees/employee-form'
 import { Icon } from '@/features/employer/ui/icon'
@@ -22,6 +23,7 @@ export function EmployeesPage() {
   const [adding, setAdding] = useState(false)
 
   const groups = useGroups()
+  const groupsEnabled = useGroupsEnabled()
   const list = useEmployees({
     search: search.trim(),
     status: status === 'all' ? undefined : status,
@@ -31,9 +33,9 @@ export function EmployeesPage() {
   const inactiveCount = useEmployees({ status: 'inactive', pageSize: 1 }).data?.total
 
   return (
-    <>
+    <div className="fill-m">
       <div className="page-head">
-        <div>
+        <div className="title-row">
           <h1>{t('employer.nav.employees')}</h1>
           <p className="sub">
             {t('ep.emp.counts', { active: activeCount ?? '–', inactive: inactiveCount ?? '–' })}
@@ -58,20 +60,22 @@ export function EmployeesPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <select
-            className="input"
-            aria-label={t('ep.emp.groupFilter')}
-            value={group}
-            onChange={(e) => setGroup(e.target.value)}
-          >
-            <option value="all">{t('ep.allGroups')}</option>
-            {groups.data?.map((g) => (
-              <option key={g.id} value={String(g.id)}>
-                {g.name}
-              </option>
-            ))}
-            <option value="none">{t('ep.noGroup')}</option>
-          </select>
+          {groupsEnabled && (
+            <select
+              className="input"
+              aria-label={t('ep.emp.groupFilter')}
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+            >
+              <option value="all">{t('ep.allGroups')}</option>
+              {groups.data?.map((g) => (
+                <option key={g.id} value={String(g.id)}>
+                  {g.name}
+                </option>
+              ))}
+              <option value="none">{t('ep.noGroup')}</option>
+            </select>
+          )}
           <div className="seg" role="group" aria-label={t('employees.list.statusFilter')}>
             {STATUS_FILTERS.map((s) => (
               <button
@@ -101,12 +105,12 @@ export function EmployeesPage() {
             <div>{t('ep.emp.emptyHint')}</div>
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap scroll-m">
             <table className="table list-m">
               <thead>
                 <tr>
                   <th>{t('ep.emp.col.employee')}</th>
-                  <th>{t('ep.emp.col.group')}</th>
+                  {groupsEnabled && <th>{t('ep.emp.col.group')}</th>}
                   <th>{t('ep.terms.rate')}</th>
                   <th>{t('ep.terms.otRate')}</th>
                   <th>{t('ep.emp.col.workHrs')}</th>
@@ -142,7 +146,8 @@ export function EmployeesPage() {
                             </div>
                             <div className="meta">{formatPhone(e.phone)}</div>
                             <div className="m-meta">
-                              {terms.group?.name ?? t('ep.noGroup')} · {money(terms.rate)}/h ·{' '}
+                              {groupsEnabled && <>{terms.group?.name ?? t('ep.noGroup')} · </>}
+                              {money(terms.rate)}/h ·{' '}
                               {inactive
                                 ? t('employees.status.inactive')
                                 : t(`ep.emp.today.${e.today_status}`)}
@@ -150,9 +155,11 @@ export function EmployeesPage() {
                           </div>
                         </div>
                       </td>
-                      <td>
-                        <GroupChip group={terms.group ?? null} />
-                      </td>
+                      {groupsEnabled && (
+                        <td>
+                          <GroupChip group={terms.group ?? null} />
+                        </td>
+                      )}
                       <td className="num-t strong">{money(terms.rate)}</td>
                       <td className="num-t">{money(terms.ot_rate)}</td>
                       <td className="num-t">{num(terms.work_hours)}h</td>
@@ -175,6 +182,6 @@ export function EmployeesPage() {
         )}
       </section>
       {adding && <EmployeeFormModal onClose={() => setAdding(false)} />}
-    </>
+    </div>
   )
 }

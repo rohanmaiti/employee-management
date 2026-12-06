@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { api } from '@/api/client'
+import { useGroupsEnabled } from '@/features/auth/use-me'
 import { Icon } from '@/features/employer/ui/icon'
 import { Avatar, BalanceTag } from '@/features/employer/ui/shared'
 import { formatPhone, money } from '@/lib/format'
@@ -22,6 +23,7 @@ function useDebounced(value: string) {
 /** The top bar's search over employees and groups. ⌘/Ctrl+K focuses it. */
 export function GlobalSearch() {
   const { t } = useTranslation()
+  const groupsEnabled = useGroupsEnabled()
   const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState('')
@@ -144,7 +146,8 @@ export function GlobalSearch() {
                   <span className="t">
                     <b>{e.name}</b>
                     <span className="s">
-                      {formatPhone(e.phone)} · {e.group_name ?? t('ep.noGroup')}
+                      {formatPhone(e.phone)}
+                      {groupsEnabled && <> · {e.group_name ?? t('ep.noGroup')}</>}
                     </span>
                   </span>
                   <BalanceTag balance={e.balance} />
