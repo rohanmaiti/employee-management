@@ -81,7 +81,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Me
+         * @description Update the signed-in employer's own profile: company, name, phone and language.
+         */
+        patch: operations["update_me_api_v1_auth_me_patch"];
         trace?: never;
     };
     "/api/v1/auth/logout": {
@@ -325,7 +329,8 @@ export interface paths {
         };
         /**
          * Search
-         * @description Up to 6 employees (by name; 3+ digits also match phones) and 3 groups (by name).
+         * @description Up to 6 employees (by name; 3+ digits also match phones) and 3 groups (by name; none
+         *     when group features are off).
          */
         get: operations["search_api_v1_search_get"];
         put?: never;
@@ -843,6 +848,11 @@ export interface components {
             work_hours?: number | string | null;
             /** Joined At */
             joined_at?: string | null;
+            /**
+             * Has Whatsapp
+             * @default false
+             */
+            has_whatsapp: boolean;
             /** Name */
             name: string;
             /** Phone */
@@ -876,6 +886,11 @@ export interface components {
             work_hours?: number | string | null;
             /** Joined At */
             joined_at?: string | null;
+            /**
+             * Has Whatsapp
+             * @default false
+             */
+            has_whatsapp: boolean;
             /** Employee Id */
             employee_id: number;
             /** Phone */
@@ -948,6 +963,8 @@ export interface components {
              * Format: date
              */
             joined_at: string;
+            /** Has Whatsapp */
+            has_whatsapp: boolean;
             /** Group Id */
             group_id: number | null;
             /** Rate */
@@ -1009,6 +1026,8 @@ export interface components {
              * Format: date
              */
             joined_at: string;
+            /** Has Whatsapp */
+            has_whatsapp: boolean;
             /** Group Id */
             group_id: number | null;
             /** Rate */
@@ -1067,6 +1086,8 @@ export interface components {
             ot_rate?: number | string | null;
             /** Work Hours */
             work_hours?: number | string | null;
+            /** Has Whatsapp */
+            has_whatsapp?: boolean | null;
         };
         /** FeedGroup */
         FeedGroup: {
@@ -1334,6 +1355,16 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "bn";
+            /** Enable Group Features */
+            enable_group_features: boolean;
+            /** Company Name */
+            company_name: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Phone */
+            phone: string | null;
         };
         /** MemberBalance */
         MemberBalance: {
@@ -1342,7 +1373,7 @@ export interface components {
             /** Balance */
             balance: string;
             /** Whatsapp Url */
-            whatsapp_url: string;
+            whatsapp_url: string | null;
             /** Sms Url */
             sms_url: string;
         };
@@ -1415,7 +1446,7 @@ export interface components {
             notifications: components["schemas"]["NotificationOut"][];
             employment: components["schemas"]["PersonContact"];
             /** Whatsapp Url */
-            whatsapp_url: string;
+            whatsapp_url: string | null;
             /** Sms Url */
             sms_url: string;
         };
@@ -1462,7 +1493,7 @@ export interface components {
             /** Balance */
             balance: string;
             /** Whatsapp Url */
-            whatsapp_url: string;
+            whatsapp_url: string | null;
             /** Sms Url */
             sms_url: string;
         };
@@ -1505,6 +1536,22 @@ export interface components {
             regular_hours: number | string;
             /** Overtime Hours */
             overtime_hours: number | string;
+        };
+        /**
+         * ProfileUpdate
+         * @description PATCH /auth/me: only the fields sent are changed.
+         */
+        ProfileUpdate: {
+            /** Company Name */
+            company_name?: string | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Phone */
+            phone?: string | "" | null;
+            /** Language */
+            language?: ("en" | "bn") | null;
         };
         /** RecentPayment */
         RecentPayment: {
@@ -1674,6 +1721,44 @@ export interface operations {
             };
             /** @description Not signed in */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_me_api_v1_auth_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid field */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
