@@ -286,23 +286,45 @@ def test_calendar_lists_recorded_days_and_sums_them(a: TestClient, now: Clock) -
 
     june = a.get(f"{EMPLOYEES}/{ravi['id']}/calendar", params={"month": "2026-06"}).json()
     assert june["month"] == "2026-06"
-    assert [(d["date"], d["status"], d["earned"]) for d in june["days"]] == [
-        ("2026-06-13", "present", "1100.00"),
-        ("2026-06-14", "absent", "0.00"),
-        ("2026-06-15", "present", "600.00"),
-    ]
+    days = {d["date"]: (d["status"], d["earned"]) for d in june["days"]}
+    assert len(days) == 30
+    assert days["2026-06-13"] == ("present", "1100.00")
+    assert days["2026-06-14"] == ("absent", "0.00")
+    assert days["2026-06-15"] == ("present", "600.00")
+    # Days nobody marked are absent once they are over.
+    assert days["2026-06-01"] == days["2026-06-30"] == ("absent", "0.00")
     assert june["summary"] == {
         "present": 2,
-        "absent": 1,
+        "absent": 28,
         "ot_hours": "2.00",
         "earned": "1700.00",
         "paid": "0.00",
     }
-    # Defaults to this month.
+    # Defaults to this month: 1 July is over and unmarked, 2 July (today) is present.
     july = a.get(f"{EMPLOYEES}/{ravi['id']}/calendar").json()
-    assert (july["month"], len(july["days"])) == ("2026-07", 1)
+    assert july["month"] == "2026-07"
+    assert [(d["date"], d["status"]) for d in july["days"]] == [
+        ("2026-07-01", "absent"),
+        ("2026-07-02", "present"),
+    ]
     bad_month = a.get(f"{EMPLOYEES}/{ravi['id']}/calendar", params={"month": "2026-13"})
     assert bad_month.status_code == 422
+
+
+def test_calendar_unmarked_days_start_at_joining_and_stop_before_today(
+    a: TestClient, now: Clock
+) -> None:
+    late = employee(a, "Late", "9123456789", joined_at="2026-06-10")
+    now.day = date(2026, 6, 12)
+    june = a.get(f"{EMPLOYEES}/{late['id']}/calendar", params={"month": "2026-06"}).json()
+    # 10 and 11 June are over and unmarked; today (12th) can still be marked.
+    assert [(d["date"], d["status"]) for d in june["days"]] == [
+        ("2026-06-10", "absent"),
+        ("2026-06-11", "absent"),
+    ]
+    assert june["summary"]["absent"] == 2
+    may = a.get(f"{EMPLOYEES}/{late['id']}/calendar", params={"month": "2026-05"}).json()
+    assert may["days"] == [] and may["summary"]["absent"] == 0
 
 
 # --- tenant isolation ----------------------------------------------------------------

@@ -466,12 +466,13 @@ def test_calendar_shows_what_was_paid_each_day(a: TestClient, now: Clock) -> Non
     pay(a, ravi["id"], "100")
 
     june = a.get(f"{EMPLOYEES}/{ravi['id']}/calendar", params={"month": "2026-06"}).json()
-    assert [(d["date"], d["status"], d["earned"], d["paid"]) for d in june["days"]] == [
+    assert [(d["date"], d["status"], d["earned"], d["paid"]) for d in june["days"][-2:]] == [
         ("2026-06-13", "present", "800.00", "500.00"),
+        # Today, still open: not absent yet.
         ("2026-06-14", None, "0.00", "100.00"),
     ]
     assert (june["summary"]["earned"], june["summary"]["paid"]) == ("800.00", "600.00")
-    assert june["summary"]["absent"] == 0
+    assert june["summary"]["absent"] == 12  # 1-12 June were never marked
 
 
 def test_other_employers_payments_are_404_everywhere(a: TestClient, b: TestClient) -> None:

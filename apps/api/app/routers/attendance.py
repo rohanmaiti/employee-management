@@ -235,7 +235,12 @@ def get_calendar(
     employer: Employer = Depends(get_current_employer),
     db: Session = Depends(get_db),
 ) -> CalendarMonth:
-    """One month of an employee's days. Only days with a row or a payment are listed."""
+    """One month of an employee's days.
+
+    Every finished day (from joining up to yesterday) is listed: one with no row is absent,
+    since an unmarked day becomes absent once it is over. Today is listed only once it has a
+    row or a payment, as it can still be marked.
+    """
     employment = get_employment(db, employer, employment_id)
     today = clock.today()
     year, mon = (int(part) for part in month.split("-")) if month else (today.year, today.month)
@@ -261,13 +266,16 @@ def get_calendar(
     ).all()
     paid_on: dict[dt.date, Decimal] = {d: amount for d, amount in paid_rows}
     by_date = {r.date: r for r in rows}
+    first, last = max(start, employment.joined_at), min(end, today - dt.timedelta(days=1))
+    finished = {first + dt.timedelta(days=n) for n in range((last - first).days + 1)}
     days = []
-    for day in sorted(by_date.keys() | paid_on.keys()):
+    for day in sorted(by_date.keys() | paid_on.keys() | finished):
         r = by_date.get(day)
+        unmarked = "absent" if day < today and day >= employment.joined_at else None
         days.append(
             CalendarDay(
                 date=day,
-                status=r.status if r else None,  # type: ignore[arg-type]
+                status=r.status if r else unmarked,  # type: ignore[arg-type]
                 regular_hours=r.regular_hours if r else ZERO,
                 overtime_hours=r.overtime_hours if r else ZERO,
                 earned=r.earned_amount if r else ZERO,
@@ -277,7 +285,7 @@ def get_calendar(
     present = [r for r in rows if r.status == "present"]
     summary = CalendarSummary(
         present=len(present),
-        absent=len(rows) - len(present),
+        absent=sum(1 for d in days if d.status == "absent"),
         ot_hours=sum((r.overtime_hours for r in present), ZERO),
         earned=sum((r.earned_amount for r in rows), ZERO),
         paid=sum(paid_on.values(), ZERO),
