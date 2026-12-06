@@ -336,10 +336,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Attendance
+         * @description The day sheet: everyone on the roster that day and their record, if any.
+         */
+        get: operations["get_attendance_api_v1_attendance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Today
+         * @description Mark people present (with hours) or back to absent, for today only.
+         */
+        put: operations["save_today_api_v1_attendance_today_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{employment_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar
+         * @description One month of an employee's days. Only days with a row or a payment are listed.
+         */
+        get: operations["get_calendar_api_v1_employees__employment_id__calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AttendanceDay */
+        AttendanceDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Editable */
+            editable: boolean;
+            summary: components["schemas"]["AttendanceSummary"];
+            /** Rows */
+            rows: components["schemas"]["AttendanceRow"][];
+        };
+        /** AttendanceRecord */
+        AttendanceRecord: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "absent";
+            /** Regular Hours */
+            regular_hours: string;
+            /** Overtime Hours */
+            overtime_hours: string;
+            /** Rate */
+            rate: string;
+            /** Ot Rate */
+            ot_rate: string;
+            /** Earned */
+            earned: string;
+        };
+        /** AttendanceRow */
+        AttendanceRow: {
+            /** Employment Id */
+            employment_id: number;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            effective_terms: components["schemas"]["EffectiveTerms"];
+            record: components["schemas"]["AttendanceRecord"] | null;
+        };
+        /** AttendanceSave */
+        AttendanceSave: {
+            /**
+             * Present
+             * @default []
+             */
+            present: components["schemas"]["PresentIn"][];
+            /**
+             * Absent
+             * @default []
+             */
+            absent: number[];
+            /** Date */
+            date?: string | null;
+        };
+        /**
+         * AttendanceSummary
+         * @description Over the whole roster for the day, whatever the search or group filter.
+         */
+        AttendanceSummary: {
+            /** Total */
+            total: number;
+            /** Present */
+            present: number;
+            /** Absent */
+            absent: number;
+            /** Wages */
+            wages: string;
+            /** Ot Hours */
+            ot_hours: string;
+        };
+        /** CalendarDay */
+        CalendarDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Status */
+            status: ("present" | "absent") | null;
+            /** Regular Hours */
+            regular_hours: string;
+            /** Overtime Hours */
+            overtime_hours: string;
+            /** Earned */
+            earned: string;
+            /** Paid */
+            paid: string;
+        };
+        /** CalendarMonth */
+        CalendarMonth: {
+            /** Month */
+            month: string;
+            /** Days */
+            days: components["schemas"]["CalendarDay"][];
+            summary: components["schemas"]["CalendarSummary"];
+        };
+        /** CalendarSummary */
+        CalendarSummary: {
+            /** Present */
+            present: number;
+            /** Absent */
+            absent: number;
+            /** Ot Hours */
+            ot_hours: string;
+            /** Earned */
+            earned: string;
+            /** Paid */
+            paid: string;
+        };
         /**
          * EffectiveTerms
          * @description What this employment is paid now: its group's terms, or its own.
@@ -806,6 +978,15 @@ export interface components {
         MembersAdd: {
             /** Employment Ids */
             employment_ids: number[];
+        };
+        /** PresentIn */
+        PresentIn: {
+            /** Employment Id */
+            employment_id: number;
+            /** Regular Hours */
+            regular_hours: number | string;
+            /** Overtime Hours */
+            overtime_hours: number | string;
         };
         /** SearchEmployee */
         SearchEmployee: {
@@ -1580,6 +1761,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SearchResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_attendance_api_v1_attendance_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to today */
+                date?: string | null;
+                search?: string | null;
+                /** @description A group id, or `none` for no group */
+                group_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceDay"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_today_api_v1_attendance_today_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceDay"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not today, or an employee who is inactive or not yet joined */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_api_v1_employees__employment_id__calendar_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM; defaults to this month */
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                employment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarMonth"];
+                };
+            };
+            /** @description No such employee (or group) for this employer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

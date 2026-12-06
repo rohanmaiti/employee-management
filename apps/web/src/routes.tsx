@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 
 import { Layout } from '@/components/layout'
+import { AttendancePage } from '@/features/attendance/attendance-page'
 import { LoginPage } from '@/features/auth/login-page'
 import { RequireEmployer } from '@/features/auth/require-employer'
 import { EmployeeProfilePage } from '@/features/employees/employee-profile-page'
@@ -31,7 +32,7 @@ export const routes: RouteObject[] = [
           { path: 'employees/:employmentId', element: <EmployeeProfilePage /> },
           { path: 'groups', element: <GroupsPage /> },
           { path: 'groups/:groupId', element: <GroupPage /> },
-          { path: 'attendance', element: <PlaceholderPage section="attendance" /> },
+          { path: 'attendance', element: <AttendancePage /> },
           { path: 'payments', element: <PlaceholderPage section="payments" /> },
         ],
       },
